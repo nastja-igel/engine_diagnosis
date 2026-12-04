@@ -597,6 +597,37 @@ body.wide .inspector {
     --glass: linear-gradient(130deg, #202932, #13191f);
   }
 }
+
+/* Return the space to the canvas, keeping navigation reachable. */
+@media (min-width: 1121px) {
+  body:not(.wide) main:has(#side[hidden]) {
+    grid-template-columns: minmax(0, 1fr) calc(var(--rail) + var(--edge));
+  }
+}
+@media (min-width: 801px) and (max-width: 1120px),
+  (max-width: 800px) and (max-height: 540px) and (orientation: landscape) {
+  body:not(.wide) main:has(#side[hidden]) {
+    grid-template-columns: 100%;
+    grid-template-rows: 100%;
+  }
+  main:has(#side[hidden]) :is(#stage, .inspector) {
+    grid-area: 1 / 1;
+  }
+  .inspector:has(#side[hidden]) {
+    justify-self: end;
+    align-self: start;
+    width: var(--pane);
+  }
+  main:has(#side[hidden]) #dxBadge {
+    top: 56px;
+  }
+}
+@media (max-width: 800px) and (min-height: 541px),
+  (max-width: 800px) and (orientation: portrait) {
+  body:not(.wide) main:has(#side[hidden]) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+}
 </style></head>
 <body>
 <header><div class="identity"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="124" height="36" viewBox="0 0 124 36" role="img" aria-label="ТАКТ"><title>ТАКТ</title><path fill="#eef3f9" d="M2 5 4.5 2.5h27L34 5v1.5H2z"/><path fill="#a7bbd1" d="M2 8h32v2H2z"/><path fill="#dfe9f4" fill-rule="evenodd" d="M2 11.5h32L30.5 15h-7.8L21 17.1v5.4a6.1 6.1 0 1 1-6 0v-5.4L13.3 15H5.5zM18 24.8a3.02 3.02 0 1 0 0 6.04 3.02 3.02 0 1 0 0-6.04Z"/><path d="M18 15.5v5.7" stroke="#63788e" stroke-width="1.4" stroke-linecap="round"/><path fill="#edf2f8" fill-rule="evenodd" d="M44 10h16.4v3.5h-6.2V26h-4V13.5H44zM63.2 26l6.5-16h4.9l6.5 16h-4.2l-1.4-3.65h-6.9L67.3 26zm6.6-6.85h4.55l-2.27-5.97zM85 10h4v6.2h2.85L97.4 10h4.85l-7 7.72L102.62 26h-5.09l-5.76-6.34H89V26h-4zm21.15 0h16.4v3.5h-6.2V26h-4V13.5h-6.2z"/></svg></div>
@@ -3344,6 +3375,52 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     return drawing2;
   }
 
+  // src/inspector.ts
+  function bindSection(id, select) {
+    const button = $(id);
+    button.setAttribute("aria-controls", "side");
+    button.onclick = () => {
+      const panel = $("side");
+      if (button.classList.contains("active")) {
+        panel.hidden = !panel.hidden;
+        syncSectionButtons();
+        return;
+      }
+      panel.hidden = false;
+      select();
+    };
+  }
+  function syncSectionButtons() {
+    const panel = $("side");
+    if ($("simTabs").hidden) panel.hidden = false;
+    for (const tab of all("#simTabs button")) {
+      const active = tab.classList.contains("active");
+      const expanded = active && !panel.hidden;
+      tab.setAttribute("aria-pressed", String(active));
+      tab.setAttribute("aria-expanded", String(expanded));
+      tab.title = expanded ? "Свернуть панель" : active ? "Развернуть панель" : "";
+    }
+  }
+  function studioPanel() {
+    const btn = $("panelBt");
+    btn.onclick = () => toggleSide(!document.body.classList.contains("wide"));
+    function toggleSide(v) {
+      document.body.classList.toggle("wide", v);
+      if (!v) {
+        $("side").hidden = false;
+        syncSectionButtons();
+      }
+      btn.querySelector("span").textContent = v ? "Показать панель" : "Скрыть панель";
+      btn.title = btn.querySelector("span").textContent;
+      btn.setAttribute("aria-label", btn.title);
+    }
+    $("side").addEventListener("show-panel", () => toggleSide(false));
+    document.addEventListener("keydown", (ev) => {
+      if (ev.code === "KeyH" && ev.target.tagName !== "INPUT" && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !$("guide").open)
+        btn.click();
+    });
+  }
+
   // src/simulation.ts
   var simFX = new T.Group();
   var chambers = [];
@@ -3529,18 +3606,18 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
           notes();
           draw2();
         };
-      $("monitorTab").onclick = () => {
+      bindSection("monitorTab", () => {
         dx.tab = false;
         viewState.monitorMode = true;
         closePart2();
         syncMonitor2();
-      };
-      $("partsTab").onclick = () => {
+      });
+      bindSection("partsTab", () => {
         dx.tab = false;
         viewState.monitorMode = false;
         closePart2();
         syncMonitor2();
-      };
+      });
     }
     function stream(type, index, color, pts) {
       let curve = new T.CatmullRomCurve3(pts.map((p) => new V(...p)));
@@ -3596,6 +3673,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
       viewState.shown = -1;
       viewState.shownState = "";
       dxDisplay2();
+      syncSectionButtons();
     }
     function animateSim2() {
       let active = viewState.mode === 3 && !viewState.iso;
@@ -3722,21 +3800,6 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     }
     return { syncMonitor: syncMonitor2, animateSim: animateSim2, setupSimulation: setupSimulation2 };
   }
-  function studioPanel() {
-    const btn = $("panelBt");
-    btn.onclick = () => toggleSide(!document.body.classList.contains("wide"));
-    function toggleSide(v) {
-      document.body.classList.toggle("wide", v);
-      btn.querySelector("span").textContent = v ? "Показать панель" : "Скрыть панель";
-      btn.title = btn.querySelector("span").textContent;
-      btn.setAttribute("aria-label", btn.title);
-    }
-    $("side").addEventListener("show-panel", () => toggleSide(false));
-    document.addEventListener("keydown", (ev) => {
-      if (ev.code === "KeyH" && ev.target.tagName !== "INPUT" && !ev.ctrlKey && !ev.altKey && !ev.metaKey && !$("guide").open)
-        btn.click();
-    });
-  }
 
   // src/playback.ts
   var dxRate = Math.PI * 0.63 / 850;
@@ -3769,8 +3832,6 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
       for (const id of ["monitorTab", "partsTab"])
         $(id).classList.remove("active");
     }
-    for (const tab of all("#simTabs button"))
-      tab.setAttribute("aria-pressed", String(tab.classList.contains("active")));
     $("dxBadge").hidden = !enabled;
   }
   function createDiagnostics({
@@ -4185,7 +4246,8 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
       };
-      $("diagnosticTab").onclick = $("dxBadge").onclick = dxOpen;
+      bindSection("diagnosticTab", dxOpen);
+      $("dxBadge").onclick = dxOpen;
       window.TaktTelemetry = Object.freeze({
         push: dxPush,
         disconnect: dxTabManual,

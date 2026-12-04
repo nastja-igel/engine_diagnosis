@@ -11,7 +11,8 @@ import {
 } from "./state";
 import { prepareSurfaces, applyFinish } from "./surfaces";
 import { drafting } from "./drawing";
-import { createSimulation, studioPanel } from "./simulation";
+import { createSimulation } from "./simulation";
+import { studioPanel } from "./inspector";
 import { createDiagnostics, dxDisplay } from "./diagnostics";
 import { dx, dxRecording } from "./telemetry";
 import { pose, move, pistons } from "./motor";

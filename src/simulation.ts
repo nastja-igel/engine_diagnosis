@@ -1,3 +1,4 @@
+import { bindSection, syncSectionButtons } from "./inspector";
 import { T } from "./runtime";
 import { $, toRad } from "./dom";
 import { viewState, colors, strokes, phaseOf } from "./state";
@@ -233,18 +234,18 @@ function createSimulation(
         notes();
         draw();
       };
-    $("monitorTab").onclick = () => {
+    bindSection("monitorTab", () => {
       dx.tab = false;
       viewState.monitorMode = true;
       closePart();
       syncMonitor();
-    };
-    $("partsTab").onclick = () => {
+    });
+    bindSection("partsTab", () => {
       dx.tab = false;
       viewState.monitorMode = false;
       closePart();
       syncMonitor();
-    };
+    });
   }
   function stream(type: Flow, index: number, color: number, pts: number[][]) {
     let curve = new T.CatmullRomCurve3(pts.map((p) => new V(...p)));
@@ -304,6 +305,7 @@ function createSimulation(
     viewState.shown = -1;
     viewState.shownState = "";
     dxDisplay();
+    syncSectionButtons();
   }
   function animateSim() {
     let active = viewState.mode === 3 && !viewState.iso;
@@ -501,29 +503,5 @@ function createSimulation(
   // Faint dimension lines and component outlines on the studio datum plane.
   return { syncMonitor, animateSim, setupSimulation };
 }
-function studioPanel() {
-  const btn = $("panelBt");
-  btn.onclick = () => toggleSide(!document.body.classList.contains("wide"));
-  function toggleSide(v: boolean) {
-    document.body.classList.toggle("wide", v);
-    btn.querySelector("span")!.textContent = v
-      ? "Показать панель"
-      : "Скрыть панель";
-    btn.title = btn.querySelector("span")!.textContent;
-    btn.setAttribute("aria-label", btn.title);
-  }
-  $("side").addEventListener("show-panel", () => toggleSide(false));
-  document.addEventListener("keydown", (ev) => {
-    if (
-      ev.code === "KeyH" &&
-      (ev.target as HTMLElement).tagName !== "INPUT" &&
-      !ev.ctrlKey &&
-      !ev.altKey &&
-      !ev.metaKey &&
-      !$("guide").open
-    )
-      btn.click();
-  });
-}
 
-export { createSimulation, studioPanel, cylLabels, cylBtns };
+export { createSimulation, cylLabels, cylBtns };
