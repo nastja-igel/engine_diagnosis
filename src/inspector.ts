@@ -1,4 +1,17 @@
 import { $, all } from "./dom";
+import { changeLayout } from "./panel-motion";
+function setPanel(wide: boolean, collapsed: boolean) {
+  const side = $("side");
+  if (
+    document.body.classList.contains("wide") === wide &&
+    side.hidden === collapsed
+  )
+    return;
+  changeLayout(() => {
+    document.body.classList.toggle("wide", wide);
+    side.hidden = collapsed;
+  });
+}
 // Collapsing a section leaves its DOM, selection and scroll position intact.
 export function bindSection(
   id: "monitorTab" | "diagnosticTab" | "partsTab",
@@ -9,11 +22,11 @@ export function bindSection(
   button.onclick = () => {
     const panel = $("side");
     if (button.classList.contains("active")) {
-      panel.hidden = !panel.hidden;
+      setPanel(false, !panel.hidden);
       syncSectionButtons();
       return;
     }
-    panel.hidden = false;
+    setPanel(false, false);
     select();
   };
 }
@@ -36,11 +49,8 @@ export function studioPanel() {
   const btn = $("panelBt");
   btn.onclick = () => toggleSide(!document.body.classList.contains("wide"));
   function toggleSide(v: boolean) {
-    document.body.classList.toggle("wide", v);
-    if (!v) {
-      $("side").hidden = false;
-      syncSectionButtons();
-    }
+    setPanel(v, v && $("side").hidden);
+    syncSectionButtons();
     btn.querySelector("span")!.textContent = v
       ? "Показать панель"
       : "Скрыть панель";

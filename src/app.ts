@@ -1,3 +1,9 @@
+import {
+  setupPanelMotion,
+  advancePanel,
+  finishPanelMotion,
+  panelMoving,
+} from "./panel-motion";
 import { T, RoomEnvironment } from "./runtime";
 import { parts, categories, inside } from "./data";
 import { $, all, ico, icon, clamp, norm, toRad } from "./dom";
@@ -218,6 +224,7 @@ function init() {
   setupSimulation();
   dxSetup();
   drawing = drafting(scene);
+  setupPanelMotion(draw);
   studioPanel();
   resize();
   catalog();
@@ -225,6 +232,8 @@ function init() {
   new ResizeObserver(resize).observe(stage);
 }
 function resize() {
+  // Keep one WebGL buffer during the slide. The camera follows the CSS viewport.
+  if (panelMoving()) return;
   viewState.width = stage.clientWidth;
   viewState.height = stage.clientHeight;
   renderer.setPixelRatio(
@@ -240,8 +249,45 @@ function resize() {
 function draw() {
   if (!frame && ready) frame = requestAnimationFrame(render);
 }
+function cameraFit(width: number, height: number, e: number) {
+  let narrow = width < 660,
+    advanced = viewState.mode !== 0 && !viewState.iso,
+    small = height < 560;
+  let top = small ? (advanced ? 42 : 77) : height < 730 ? 77 : 100,
+    bottom = advanced ? (small ? 121 : 155) : small ? 65 : 98;
+  if (viewState.mode === 3 && !viewState.iso) {
+    top = small ? 60 : 105;
+    bottom = small ? 120 : 148;
+  }
+  if (viewState.mode === 2 && !viewState.iso)
+    top = small ? 77 : height < 730 ? 95 : 130;
+  let vh = Math.max(height - top - bottom, height * 0.46);
+  let span =
+    Math.max(
+      (viewState.mode === 2 ? 5.94 : 6.43) / vh,
+      (viewState.mode === 2 ? 7.48 : viewState.mode === 3 ? 7.95 : 8.17) /
+        (width * (narrow ? 0.93 : 0.91)),
+    ) * height;
+  let blown = Math.max(14.88 / vh, 16.1 / (width * 0.94)) * height;
+  if (viewState.iso)
+    span = Math.max(focusSize / vh, focusSize / (width * 0.83)) * height;
+  else span += (blown - span) * e;
+  return {
+    pixels: height / span,
+    offset: (top - bottom) / 2 + (advanced ? 0 : small ? 0 : 12),
+  };
+}
+type Fit = ReturnType<typeof cameraFit>;
+let lastFit: Fit | undefined,
+  originFit: Fit,
+  lastMotion: ReturnType<typeof advancePanel>;
 function render(t: number) {
   frame = 0;
+  const motion = advancePanel(t);
+  if (motion) {
+    viewState.width = motion.width;
+    viewState.height = motion.height;
+  } else if (lastMotion) resize();
   const elapsed = last ? Math.max(0, (t - last) / 1000) : 0;
   last = t;
   const dt =
@@ -257,31 +303,22 @@ function render(t: number) {
   let e = viewState.iso ? 0 : amount;
   pose(viewState.angle + viewState.rounds * 4 * PI, e);
   root.updateMatrixWorld(true);
-  let narrow = viewState.width < 660,
-    advanced = viewState.mode !== 0 && !viewState.iso,
-    small = viewState.height < 560;
-  let top = small ? (advanced ? 42 : 77) : viewState.height < 730 ? 77 : 100,
-    bottom = advanced ? (small ? 121 : 155) : small ? 65 : 98;
-  if (viewState.mode === 3 && !viewState.iso) {
-    top = small ? 60 : 105;
-    bottom = small ? 120 : 148;
-  }
-  if (viewState.mode === 2 && !viewState.iso)
-    top = small ? 77 : viewState.height < 730 ? 95 : 130;
-  let vh = Math.max(viewState.height - top - bottom, viewState.height * 0.46);
-  let span =
-    Math.max(
-      (viewState.mode === 2 ? 5.94 : 6.43) / vh,
-      (viewState.mode === 2 ? 7.48 : viewState.mode === 3 ? 7.95 : 8.17) /
-        (viewState.width * (narrow ? 0.93 : 0.91)),
-    ) * viewState.height;
-  let blown =
-    Math.max(14.88 / vh, 16.1 / (viewState.width * 0.94)) * viewState.height;
-  if (viewState.iso)
-    span =
-      Math.max(focusSize / vh, focusSize / (viewState.width * 0.83)) *
-      viewState.height;
-  else span += (blown - span) * e;
+  const targetFit = cameraFit(
+    motion?.to.width ?? viewState.width,
+    motion?.to.height ?? viewState.height,
+    e,
+  );
+  if (motion && motion !== lastMotion) originFit = lastFit ?? targetFit;
+  lastMotion = motion;
+  const progress = motion?.progress ?? 1;
+  lastFit = motion
+    ? {
+        pixels:
+          originFit.pixels + (targetFit.pixels - originFit.pixels) * progress,
+        offset:
+          originFit.offset + (targetFit.offset - originFit.offset) * progress,
+      }
+    : targetFit;
   let center = viewState.iso
     ? focusCenter
     : new V(
@@ -289,7 +326,7 @@ function render(t: number) {
         (viewState.mode === 2 ? 0.49 : 0.22) + 1.15 * e,
         -0.06 + 0.37 * e,
       );
-  modelSize = span / scale;
+  modelSize = viewState.height / (lastFit.pixels * scale);
   cam(
     viewState.yaw,
     viewState.pitch,
@@ -298,7 +335,7 @@ function render(t: number) {
     viewState.width,
     viewState.height,
     panX,
-    panY + (top - bottom) / 2 + (advanced ? 0 : small ? 0 : 12),
+    panY + lastFit.offset,
   );
   shadow.visible =
     !viewState.iso &&
@@ -327,7 +364,7 @@ function render(t: number) {
     !dxCurrent() ||
     (dx.frame.rpm ?? 0) > 0 ||
     (dxRecording() && dx.rows.length > 1);
-  if ((viewState.running && moving) || amount !== target) draw();
+  if (motion || (viewState.running && moving) || amount !== target) draw();
 }
 let prevView: string;
 function gizmo() {
@@ -596,6 +633,7 @@ function spread(v: number, animated: boolean) {
   draw();
 }
 function switchTo(m: number, keep = false) {
+  finishPanelMotion();
   stop();
   clearHover();
   if (!keep) closePart();

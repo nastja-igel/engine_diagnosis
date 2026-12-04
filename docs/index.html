@@ -628,6 +628,29 @@ body.wide .inspector {
     grid-template-rows: minmax(0, 1fr) auto;
   }
 }
+
+/* While the camera moves, the islands keep their measured size and never reflow the controls. */
+body.panel-moving .inspector {
+  display: contents;
+}
+body.panel-moving #stage {
+  align-self: start;
+  justify-self: start;
+}
+body.panel-moving :is(#side, #simTabs)[data-sliding] {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 3;
+  margin: 0;
+  will-change: transform, opacity;
+}
+body.panel-moving #side[data-sliding] {
+  display: block !important;
+}
+body.panel-moving #simTabs[data-sliding] {
+  display: flex !important;
+  z-index: 4;
+}
 </style></head>
 <body>
 <header><div class="identity"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="124" height="36" viewBox="0 0 124 36" role="img" aria-label="ТАКТ"><title>ТАКТ</title><path fill="#eef3f9" d="M2 5 4.5 2.5h27L34 5v1.5H2z"/><path fill="#a7bbd1" d="M2 8h32v2H2z"/><path fill="#dfe9f4" fill-rule="evenodd" d="M2 11.5h32L30.5 15h-7.8L21 17.1v5.4a6.1 6.1 0 1 1-6 0v-5.4L13.3 15H5.5zM18 24.8a3.02 3.02 0 1 0 0 6.04 3.02 3.02 0 1 0 0-6.04Z"/><path d="M18 15.5v5.7" stroke="#63788e" stroke-width="1.4" stroke-linecap="round"/><path fill="#edf2f8" fill-rule="evenodd" d="M44 10h16.4v3.5h-6.2V26h-4V13.5H44zM63.2 26l6.5-16h4.9l6.5 16h-4.2l-1.4-3.65h-6.9L67.3 26zm6.6-6.85h4.55l-2.27-5.97zM85 10h4v6.2h2.85L97.4 10h4.85l-7 7.72L102.62 26h-5.09l-5.76-6.34H89V26h-4zm21.15 0h16.4v3.5h-6.2V26h-4V13.5h-6.2z"/></svg></div>
@@ -1114,6 +1137,440 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
   // src/runtime.ts
   var { T, RoomEnvironment, RoundedBoxGeometry, icons } = TAKT_VENDOR;
 
+  // src/geometry.ts
+  var V = T.Vector3;
+  var PI = Math.PI;
+  var TAU = 2 * PI;
+  var S = Math.sin;
+  var C = Math.cos;
+  var root = new T.Group();
+  var groups = {};
+  var items = [];
+  var byId = {};
+  var rays = [];
+  var metal = 12040375;
+  var alu = 13817560;
+  var shine = 14935270;
+  var iron = 8488842;
+  var steel = 5462109;
+  var dark = 2566961;
+  var black = 1250842;
+  var seal = 724498;
+  var red = 4739681;
+  var rim = 2238771;
+  var gold = 13934676;
+  var copper = 11821361;
+  var hot = 11839897;
+  var yellow = 16757769;
+  var beltPaths = [];
+  var materials = [
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.34,
+      metalness: 0.78
+    }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.63,
+      metalness: 0.17
+    }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.31,
+      metalness: 0.32
+    }),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.21,
+      metalness: 0.86
+    })
+  ];
+  function batch(id, x = 0, y = 0, z = 0) {
+    let g = new T.Group();
+    g.userData = { id, home: new V(x, y, z), bins: [] };
+    g.position.copy(g.userData.home);
+    (groups[id] ??= []).push(g);
+    items.push(g);
+    root.add(g);
+    return g;
+  }
+  function geom(g, geo, color, x, y, z, rx = 0, ry = 0, rz = 0, kind) {
+    let k = kind ?? ([dark, black, seal, yellow].includes(color) ? 1 : [red, rim].includes(color) ? 2 : color === shine ? 3 : 0);
+    const finishType = color === hot ? [0.31, 0.88, 0.041] : color === shine ? [0.205, 0.94, 0.013] : color === metal ? [0.36, 0.81, 0.079] : color === alu ? [0.32, 0.84, 0.048] : color === iron ? [0.49, 0.74, 0.133] : color === steel ? [0.388, 0.8, 0.084] : color === gold || color === copper ? [0.28, 0.88, 0.035] : k === 1 ? [0.6, 0.028, 0.063] : k === 2 ? [0.305, 0.56, 0.064] : [0.35, 0.7, 0.05];
+    const bin = g.userData.bins[k] ??= { p: [], n: [], c: [], i: [], f: [] }, off = bin.p.length / 3;
+    const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz));
+    m.setPosition(x, y, z);
+    geo.applyMatrix4(m);
+    const { position: p, normal: n } = geo.attributes, col = new T.Color(color);
+    for (let i = 0; i < p.count; i++) {
+      bin.f.push(...finishType);
+      bin.p.push(p.getX(i), p.getY(i), p.getZ(i));
+      bin.n.push(n.getX(i), n.getY(i), n.getZ(i));
+      let f = 1 - 0.095 * (1 - n.getY(i));
+      bin.c.push(col.r * f, col.g * f, col.b * f);
+    }
+    let idx = geo.index;
+    for (let i = 0; i < (idx ? idx.count : p.count); i++)
+      bin.i.push(off + (idx ? idx.getX(i) : i));
+    geo.dispose();
+  }
+  function finish() {
+    for (let g of items) {
+      let { bins, id } = g.userData;
+      bins.forEach((b, i) => {
+        let geo = new T.BufferGeometry();
+        for (let [a, k] of [
+          ["position", "p"],
+          ["color", "c"],
+          ["normal", "n"],
+          ["finishData", "f"]
+        ])
+          geo.setAttribute(a, new T.Float32BufferAttribute(b[k], 3));
+        geo.setIndex(b.i);
+        geo.computeBoundingBox();
+        geo.computeBoundingSphere();
+        let mesh = new T.Mesh(geo, materials[i]);
+        mesh.userData = { id, base: materials[i] };
+        mesh.castShadow = mesh.receiveShadow = true;
+        g.add(mesh);
+        rays.push(mesh);
+        (byId[id] ??= []).push(mesh);
+      });
+      delete g.userData.bins;
+    }
+  }
+  function box(g, c, x, y, z, w, h, d, r = 0, rx = 0, ry = 0, rz = 0) {
+    geom(
+      g,
+      r ? new RoundedBoxGeometry(
+        w,
+        h,
+        d,
+        r > 0.085 ? 2 : 1,
+        Math.min(r, w * 0.49, h * 0.49, d * 0.49)
+      ) : new T.BoxGeometry(w, h, d),
+      c,
+      x,
+      y,
+      z,
+      rx,
+      ry,
+      rz
+    );
+  }
+  function cyl(g, c, x, y, z, r, h, axis = "y", n = 28, r2 = r) {
+    geom(
+      g,
+      new T.CylinderGeometry(r, r2, h, n),
+      c,
+      x,
+      y,
+      z,
+      axis === "z" ? PI / 2 : 0,
+      0,
+      axis === "x" ? -PI / 2 : 0
+    );
+  }
+  function tor(g, c, x, y, z, r, t, axis = "y", n = 36) {
+    geom(
+      g,
+      new T.TorusGeometry(r, t, t < 0.016 ? 5 : 8, n),
+      c,
+      x,
+      y,
+      z,
+      axis === "y" ? PI / 2 : 0,
+      axis === "x" ? PI / 2 : 0
+    );
+  }
+  function hole(shape, x, y, r) {
+    let p = new T.Path();
+    p.absarc(x, y, r, 0, TAU, true);
+    shape.holes.push(p);
+  }
+  function ring(g, c, x, y, z, r, ri, d, axis = "x", bevel = 9e-3, n = 20) {
+    let f = new T.Shape();
+    f.absarc(0, 0, r, 0, TAU, false);
+    hole(f, 0, 0, ri);
+    plate(g, c, f, x, y, z, d, axis, bevel, n);
+  }
+  function plate(g, c, shape, x, y, z, d, axis = "y", bevel = 0.016, n = 12) {
+    const a = new T.ExtrudeGeometry(shape, {
+      depth: d,
+      bevelEnabled: !!bevel,
+      bevelThickness: bevel,
+      bevelSize: bevel,
+      bevelSegments: 1,
+      curveSegments: Math.max(5, Math.round(n * 0.78))
+    });
+    a.translate(0, 0, -d / 2);
+    geom(g, a, c, x, y, z, axis === "y" ? -PI / 2 : 0, axis === "x" ? PI / 2 : 0);
+  }
+  function path(g, c, points, r, seg = 18, n = 12, closed = false) {
+    let curve = new T.CatmullRomCurve3(
+      points.map((p) => new V(...p)),
+      closed
+    );
+    geom(g, new T.TubeGeometry(curve, seg, r, n, closed), c, 0, 0, 0);
+  }
+  function between(g, c, a, b, r, r2 = r, n = 16) {
+    let v = new V(...b).sub(new V(...a)), m = new V(...a).addScaledVector(v, 0.5), geo = new T.CylinderGeometry(r2, r, v.length(), n);
+    geo.applyQuaternion(
+      new T.Quaternion().setFromUnitVectors(new V(0, 1, 0), v.normalize())
+    );
+    geom(g, geo, c, m.x, m.y, m.z);
+  }
+  function bolt(g, x, y, z, axis = "y", r = 0.066, sign = 1, col = shine) {
+    let p = (t) => [
+      x + (axis === "x" ? t * sign : 0),
+      y + (axis === "y" ? t * sign : 0),
+      z + (axis === "z" ? t * sign : 0)
+    ];
+    cyl(g, steel, ...p(0.09 * r), r * 1.38, r * 0.23, axis, 14);
+    cyl(g, col, ...p(0.55 * r), r, r * 0.82, axis, 6);
+    cyl(g, steel, ...p(0.97 * r), r * 0.48, r * 0.02, axis, 6);
+  }
+  function rect(w, d, r = 0.11) {
+    let f = new T.Shape(), a = w / 2, b = d / 2;
+    f.moveTo(-a + r, -b);
+    f.lineTo(a - r, -b);
+    f.quadraticCurveTo(a, -b, a, -b + r);
+    f.lineTo(a, b - r);
+    f.quadraticCurveTo(a, b, a - r, b);
+    f.lineTo(-a + r, b);
+    f.quadraticCurveTo(-a, b, -a, b - r);
+    f.lineTo(-a, -b + r);
+    f.quadraticCurveTo(-a, -b, -a + r, -b);
+    return f;
+  }
+  var xs = [-1.8, -0.6, 0.6, 1.8];
+  var sides = [-1, 1];
+  var cy = -1.05;
+  var camY = 2.34;
+  var camZ = 0.6;
+  var stroke = 0.49;
+  var rodL = 1.62;
+  function deck(g, c, y, h, w, d, r, small = false) {
+    let s = rect(w, d, 0.16);
+    for (let x of xs) {
+      hole(s, x, 0, r);
+      if (small)
+        for (let k of sides) {
+          hole(s, x, 0.718 * k, 0.076);
+        }
+    }
+    if (small)
+      for (let i = -2; i <= 2; i++)
+        for (let k of sides) hole(s, i * 1.17, 0.69 * k, 0.059);
+    plate(g, c, s, 0, y, 0, h, "y", 8e-3, 16);
+  }
+  function radial(n, cb, offset = 0) {
+    for (let i = 0; i < n; i++) {
+      let a = TAU * i / n + offset;
+      cb(a, C(a), S(a), i);
+    }
+  }
+  function gear(g, x, y, z, r, teeth, spokes = 6) {
+    ring(g, iron, x, y, z, r - 0.033, r * 0.73, 0.19);
+    ring(g, shine, x + 0.105, y, z, r - 0.051, r * 0.79, 0.018);
+    cyl(g, iron, x, y, z, r * 0.37, 0.235, "x");
+    cyl(g, metal, x + 0.135, y, z, r * 0.305, 0.048, "x");
+    bolt(g, x + 0.16, y, z, "x", r * 0.18);
+    radial(spokes, (a, u, v) => {
+      box(
+        g,
+        metal,
+        x,
+        y + u * r * 0.54,
+        z + v * r * 0.54,
+        0.125,
+        r * 0.57,
+        0.105,
+        0.018,
+        a
+      );
+    });
+    radial(
+      teeth,
+      (a, u, v) => box(
+        g,
+        metal,
+        x,
+        y + u * (r - 0.012),
+        z + v * (r - 0.012),
+        0.205,
+        0.044,
+        PI * r / teeth,
+        0,
+        a
+      )
+    );
+  }
+  function beltLoop(g, x, circles, width, thick) {
+    let pts = [];
+    for (let i = 0; i < circles.length; i++) {
+      let [y, z, r, a, b] = circles[i];
+      for (let j = 0; j <= 14; j++) {
+        let t = a + (b - a) * j / 14;
+        pts.push([y + r * C(t), z + r * S(t)]);
+      }
+    }
+    beltPaths.push({ pts, x, width, thick });
+    for (let i = 0; i < pts.length; i++) {
+      let [y, z] = pts[i], [b, d] = pts[(i + 1) % pts.length], a = Math.atan2(d - z, b - y), len = Math.hypot(b - y, d - z);
+      box(g, black, x, (y + b) / 2, (z + d) / 2, width, len + 8e-3, thick, 0, a);
+      for (let k of [-1, 1])
+        box(
+          g,
+          steel,
+          x + k * (width * 0.5 + 1e-3),
+          (y + b) / 2,
+          (z + d) / 2,
+          5e-3,
+          len + 4e-3,
+          thick * 0.55,
+          0,
+          a
+        );
+    }
+  }
+
+  // src/dom.ts
+  function $(id) {
+    const node = document.getElementById(id);
+    if (!node) throw Error("Нет элемента #" + id);
+    return node;
+  }
+  var all = (q) => [...document.querySelectorAll(q)];
+  var icon = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[k] + "</svg>";
+  var ico = (k) => "<i>" + icon(k) + "</i>";
+  var clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  var norm = (s) => s.trim().toLowerCase().replaceAll("ё", "е");
+  var toRad = PI / 180;
+
+  // src/panel-motion.ts
+  var reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  var mix = (a, b, t) => a + (b - a) * t;
+  function measureIsland(node) {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    if (!width || !height) return null;
+    return {
+      x,
+      y,
+      width,
+      height,
+      opacity: Number(getComputedStyle(node).opacity)
+    };
+  }
+  function measure() {
+    const stage2 = $("stage").getBoundingClientRect();
+    return {
+      stage: stage2,
+      tabs: measureIsland($("simTabs")),
+      side: measureIsland($("side")),
+      badgeTop: $("dxBadge").getBoundingClientRect().top - stage2.top
+    };
+  }
+  function islandTrack(node, before, after, vertical, anchor) {
+    const visible2 = after ?? before;
+    if (!visible2) return () => {
+    };
+    const outside = { ...visible2, opacity: 0 };
+    if (vertical)
+      outside.y = innerHeight + 8 + visible2.y - (anchor?.y ?? visible2.y);
+    else outside.x = innerWidth + 8 + visible2.x - (anchor?.x ?? visible2.x);
+    const start2 = before ?? outside, end = after ?? outside;
+    node.dataset.sliding = "";
+    node.inert = !after;
+    node.style.width = visible2.width + "px";
+    node.style.height = visible2.height + "px";
+    return (t) => {
+      const x = mix(start2.x, end.x, t), y = mix(start2.y, end.y, t);
+      node.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+      node.style.opacity = String(mix(start2.opacity, end.opacity, t));
+    };
+  }
+  function makeTransition(before, after) {
+    const from2 = before.stage, to = after.stage;
+    const vertical = Math.abs(from2.height - to.height) > Math.abs(from2.width - to.width);
+    const tabs = islandTrack($("simTabs"), before.tabs, after.tabs, vertical);
+    const movingRail = before.tabs && after.tabs ? null : before.tabs ?? after.tabs;
+    const side = islandTrack(
+      $("side"),
+      before.side,
+      after.side,
+      vertical,
+      movingRail
+    );
+    const stage2 = $("stage"), badge = $("dxBadge");
+    document.body.classList.add("panel-moving");
+    const start2 = performance.now();
+    const motion = {
+      to,
+      progress: 0,
+      width: from2.width,
+      height: from2.height,
+      step
+    };
+    function step(time) {
+      const u = Math.min(1, Math.max(0, (time - start2) / 360));
+      const t = u * u * (3 - 2 * u);
+      motion.progress = t;
+      motion.width = mix(from2.width, to.width, t);
+      motion.height = mix(from2.height, to.height, t);
+      stage2.style.width = motion.width + "px";
+      stage2.style.height = motion.height + "px";
+      if (!badge.hidden)
+        badge.style.top = mix(before.badgeTop, after.badgeTop, t) + "px";
+      tabs(t);
+      side(t);
+    }
+    step(start2);
+    return motion;
+  }
+  var current;
+  var requestDraw;
+  function setupPanelMotion(draw2) {
+    requestDraw = draw2;
+    window.addEventListener("resize", finishPanelMotion);
+    reduced.addEventListener("change", finishPanelMotion);
+  }
+  function finishPanelMotion() {
+    if (!current) return;
+    current = void 0;
+    document.body.classList.remove("panel-moving");
+    for (const node of [$("side"), $("simTabs")]) {
+      delete node.dataset.sliding;
+      node.inert = false;
+      for (const key of ["width", "height", "transform", "opacity"])
+        node.style.removeProperty(key);
+    }
+    $("stage").style.removeProperty("width");
+    $("stage").style.removeProperty("height");
+    $("dxBadge").style.removeProperty("top");
+    requestDraw();
+  }
+  function changeLayout(change) {
+    if (reduced.matches) {
+      change();
+      return;
+    }
+    const before = measure();
+    finishPanelMotion();
+    change();
+    const after = measure();
+    current = makeTransition(before, after);
+    requestDraw();
+  }
+  function panelMoving() {
+    return current !== void 0;
+  }
+  function advancePanel(time) {
+    current?.step(time);
+    if (current?.progress === 1) finishPanelMotion();
+    return current;
+  }
+
   // src/data.ts
   var categories = [
     ["Корпус двигателя", "Boxes"],
@@ -1492,317 +1949,6 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     [-1.8, -0.5, -1.7],
     "fly crank"
   );
-
-  // src/geometry.ts
-  var V = T.Vector3;
-  var PI = Math.PI;
-  var TAU = 2 * PI;
-  var S = Math.sin;
-  var C = Math.cos;
-  var root = new T.Group();
-  var groups = {};
-  var items = [];
-  var byId = {};
-  var rays = [];
-  var metal = 12040375;
-  var alu = 13817560;
-  var shine = 14935270;
-  var iron = 8488842;
-  var steel = 5462109;
-  var dark = 2566961;
-  var black = 1250842;
-  var seal = 724498;
-  var red = 4739681;
-  var rim = 2238771;
-  var gold = 13934676;
-  var copper = 11821361;
-  var hot = 11839897;
-  var yellow = 16757769;
-  var beltPaths = [];
-  var materials = [
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.34,
-      metalness: 0.78
-    }),
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.63,
-      metalness: 0.17
-    }),
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.31,
-      metalness: 0.32
-    }),
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.21,
-      metalness: 0.86
-    })
-  ];
-  function batch(id, x = 0, y = 0, z = 0) {
-    let g = new T.Group();
-    g.userData = { id, home: new V(x, y, z), bins: [] };
-    g.position.copy(g.userData.home);
-    (groups[id] ??= []).push(g);
-    items.push(g);
-    root.add(g);
-    return g;
-  }
-  function geom(g, geo, color, x, y, z, rx = 0, ry = 0, rz = 0, kind) {
-    let k = kind ?? ([dark, black, seal, yellow].includes(color) ? 1 : [red, rim].includes(color) ? 2 : color === shine ? 3 : 0);
-    const finishType = color === hot ? [0.31, 0.88, 0.041] : color === shine ? [0.205, 0.94, 0.013] : color === metal ? [0.36, 0.81, 0.079] : color === alu ? [0.32, 0.84, 0.048] : color === iron ? [0.49, 0.74, 0.133] : color === steel ? [0.388, 0.8, 0.084] : color === gold || color === copper ? [0.28, 0.88, 0.035] : k === 1 ? [0.6, 0.028, 0.063] : k === 2 ? [0.305, 0.56, 0.064] : [0.35, 0.7, 0.05];
-    const bin = g.userData.bins[k] ??= { p: [], n: [], c: [], i: [], f: [] }, off = bin.p.length / 3;
-    const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz));
-    m.setPosition(x, y, z);
-    geo.applyMatrix4(m);
-    const { position: p, normal: n } = geo.attributes, col = new T.Color(color);
-    for (let i = 0; i < p.count; i++) {
-      bin.f.push(...finishType);
-      bin.p.push(p.getX(i), p.getY(i), p.getZ(i));
-      bin.n.push(n.getX(i), n.getY(i), n.getZ(i));
-      let f = 1 - 0.095 * (1 - n.getY(i));
-      bin.c.push(col.r * f, col.g * f, col.b * f);
-    }
-    let idx = geo.index;
-    for (let i = 0; i < (idx ? idx.count : p.count); i++)
-      bin.i.push(off + (idx ? idx.getX(i) : i));
-    geo.dispose();
-  }
-  function finish() {
-    for (let g of items) {
-      let { bins, id } = g.userData;
-      bins.forEach((b, i) => {
-        let geo = new T.BufferGeometry();
-        for (let [a, k] of [
-          ["position", "p"],
-          ["color", "c"],
-          ["normal", "n"],
-          ["finishData", "f"]
-        ])
-          geo.setAttribute(a, new T.Float32BufferAttribute(b[k], 3));
-        geo.setIndex(b.i);
-        geo.computeBoundingBox();
-        geo.computeBoundingSphere();
-        let mesh = new T.Mesh(geo, materials[i]);
-        mesh.userData = { id, base: materials[i] };
-        mesh.castShadow = mesh.receiveShadow = true;
-        g.add(mesh);
-        rays.push(mesh);
-        (byId[id] ??= []).push(mesh);
-      });
-      delete g.userData.bins;
-    }
-  }
-  function box(g, c, x, y, z, w, h, d, r = 0, rx = 0, ry = 0, rz = 0) {
-    geom(
-      g,
-      r ? new RoundedBoxGeometry(
-        w,
-        h,
-        d,
-        r > 0.085 ? 2 : 1,
-        Math.min(r, w * 0.49, h * 0.49, d * 0.49)
-      ) : new T.BoxGeometry(w, h, d),
-      c,
-      x,
-      y,
-      z,
-      rx,
-      ry,
-      rz
-    );
-  }
-  function cyl(g, c, x, y, z, r, h, axis = "y", n = 28, r2 = r) {
-    geom(
-      g,
-      new T.CylinderGeometry(r, r2, h, n),
-      c,
-      x,
-      y,
-      z,
-      axis === "z" ? PI / 2 : 0,
-      0,
-      axis === "x" ? -PI / 2 : 0
-    );
-  }
-  function tor(g, c, x, y, z, r, t, axis = "y", n = 36) {
-    geom(
-      g,
-      new T.TorusGeometry(r, t, t < 0.016 ? 5 : 8, n),
-      c,
-      x,
-      y,
-      z,
-      axis === "y" ? PI / 2 : 0,
-      axis === "x" ? PI / 2 : 0
-    );
-  }
-  function hole(shape, x, y, r) {
-    let p = new T.Path();
-    p.absarc(x, y, r, 0, TAU, true);
-    shape.holes.push(p);
-  }
-  function ring(g, c, x, y, z, r, ri, d, axis = "x", bevel = 9e-3, n = 20) {
-    let f = new T.Shape();
-    f.absarc(0, 0, r, 0, TAU, false);
-    hole(f, 0, 0, ri);
-    plate(g, c, f, x, y, z, d, axis, bevel, n);
-  }
-  function plate(g, c, shape, x, y, z, d, axis = "y", bevel = 0.016, n = 12) {
-    const a = new T.ExtrudeGeometry(shape, {
-      depth: d,
-      bevelEnabled: !!bevel,
-      bevelThickness: bevel,
-      bevelSize: bevel,
-      bevelSegments: 1,
-      curveSegments: Math.max(5, Math.round(n * 0.78))
-    });
-    a.translate(0, 0, -d / 2);
-    geom(g, a, c, x, y, z, axis === "y" ? -PI / 2 : 0, axis === "x" ? PI / 2 : 0);
-  }
-  function path(g, c, points, r, seg = 18, n = 12, closed = false) {
-    let curve = new T.CatmullRomCurve3(
-      points.map((p) => new V(...p)),
-      closed
-    );
-    geom(g, new T.TubeGeometry(curve, seg, r, n, closed), c, 0, 0, 0);
-  }
-  function between(g, c, a, b, r, r2 = r, n = 16) {
-    let v = new V(...b).sub(new V(...a)), m = new V(...a).addScaledVector(v, 0.5), geo = new T.CylinderGeometry(r2, r, v.length(), n);
-    geo.applyQuaternion(
-      new T.Quaternion().setFromUnitVectors(new V(0, 1, 0), v.normalize())
-    );
-    geom(g, geo, c, m.x, m.y, m.z);
-  }
-  function bolt(g, x, y, z, axis = "y", r = 0.066, sign = 1, col = shine) {
-    let p = (t) => [
-      x + (axis === "x" ? t * sign : 0),
-      y + (axis === "y" ? t * sign : 0),
-      z + (axis === "z" ? t * sign : 0)
-    ];
-    cyl(g, steel, ...p(0.09 * r), r * 1.38, r * 0.23, axis, 14);
-    cyl(g, col, ...p(0.55 * r), r, r * 0.82, axis, 6);
-    cyl(g, steel, ...p(0.97 * r), r * 0.48, r * 0.02, axis, 6);
-  }
-  function rect(w, d, r = 0.11) {
-    let f = new T.Shape(), a = w / 2, b = d / 2;
-    f.moveTo(-a + r, -b);
-    f.lineTo(a - r, -b);
-    f.quadraticCurveTo(a, -b, a, -b + r);
-    f.lineTo(a, b - r);
-    f.quadraticCurveTo(a, b, a - r, b);
-    f.lineTo(-a + r, b);
-    f.quadraticCurveTo(-a, b, -a, b - r);
-    f.lineTo(-a, -b + r);
-    f.quadraticCurveTo(-a, -b, -a + r, -b);
-    return f;
-  }
-  var xs = [-1.8, -0.6, 0.6, 1.8];
-  var sides = [-1, 1];
-  var cy = -1.05;
-  var camY = 2.34;
-  var camZ = 0.6;
-  var stroke = 0.49;
-  var rodL = 1.62;
-  function deck(g, c, y, h, w, d, r, small = false) {
-    let s = rect(w, d, 0.16);
-    for (let x of xs) {
-      hole(s, x, 0, r);
-      if (small)
-        for (let k of sides) {
-          hole(s, x, 0.718 * k, 0.076);
-        }
-    }
-    if (small)
-      for (let i = -2; i <= 2; i++)
-        for (let k of sides) hole(s, i * 1.17, 0.69 * k, 0.059);
-    plate(g, c, s, 0, y, 0, h, "y", 8e-3, 16);
-  }
-  function radial(n, cb, offset = 0) {
-    for (let i = 0; i < n; i++) {
-      let a = TAU * i / n + offset;
-      cb(a, C(a), S(a), i);
-    }
-  }
-  function gear(g, x, y, z, r, teeth, spokes = 6) {
-    ring(g, iron, x, y, z, r - 0.033, r * 0.73, 0.19);
-    ring(g, shine, x + 0.105, y, z, r - 0.051, r * 0.79, 0.018);
-    cyl(g, iron, x, y, z, r * 0.37, 0.235, "x");
-    cyl(g, metal, x + 0.135, y, z, r * 0.305, 0.048, "x");
-    bolt(g, x + 0.16, y, z, "x", r * 0.18);
-    radial(spokes, (a, u, v) => {
-      box(
-        g,
-        metal,
-        x,
-        y + u * r * 0.54,
-        z + v * r * 0.54,
-        0.125,
-        r * 0.57,
-        0.105,
-        0.018,
-        a
-      );
-    });
-    radial(
-      teeth,
-      (a, u, v) => box(
-        g,
-        metal,
-        x,
-        y + u * (r - 0.012),
-        z + v * (r - 0.012),
-        0.205,
-        0.044,
-        PI * r / teeth,
-        0,
-        a
-      )
-    );
-  }
-  function beltLoop(g, x, circles, width, thick) {
-    let pts = [];
-    for (let i = 0; i < circles.length; i++) {
-      let [y, z, r, a, b] = circles[i];
-      for (let j = 0; j <= 14; j++) {
-        let t = a + (b - a) * j / 14;
-        pts.push([y + r * C(t), z + r * S(t)]);
-      }
-    }
-    beltPaths.push({ pts, x, width, thick });
-    for (let i = 0; i < pts.length; i++) {
-      let [y, z] = pts[i], [b, d] = pts[(i + 1) % pts.length], a = Math.atan2(d - z, b - y), len = Math.hypot(b - y, d - z);
-      box(g, black, x, (y + b) / 2, (z + d) / 2, width, len + 8e-3, thick, 0, a);
-      for (let k of [-1, 1])
-        box(
-          g,
-          steel,
-          x + k * (width * 0.5 + 1e-3),
-          (y + b) / 2,
-          (z + d) / 2,
-          5e-3,
-          len + 4e-3,
-          thick * 0.55,
-          0,
-          a
-        );
-    }
-  }
-
-  // src/dom.ts
-  function $(id) {
-    const node = document.getElementById(id);
-    if (!node) throw Error("Нет элемента #" + id);
-    return node;
-  }
-  var all = (q) => [...document.querySelectorAll(q)];
-  var icon = (k) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[k] + "</svg>";
-  var ico = (k) => "<i>" + icon(k) + "</i>";
-  var clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-  var norm = (s) => s.trim().toLowerCase().replaceAll("ё", "е");
-  var toRad = PI / 180;
 
   // src/state.ts
   var baseYaw = 0.695;
@@ -3376,17 +3522,26 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
   }
 
   // src/inspector.ts
+  function setPanel(wide, collapsed) {
+    const side = $("side");
+    if (document.body.classList.contains("wide") === wide && side.hidden === collapsed)
+      return;
+    changeLayout(() => {
+      document.body.classList.toggle("wide", wide);
+      side.hidden = collapsed;
+    });
+  }
   function bindSection(id, select) {
     const button = $(id);
     button.setAttribute("aria-controls", "side");
     button.onclick = () => {
       const panel = $("side");
       if (button.classList.contains("active")) {
-        panel.hidden = !panel.hidden;
+        setPanel(false, !panel.hidden);
         syncSectionButtons();
         return;
       }
-      panel.hidden = false;
+      setPanel(false, false);
       select();
     };
   }
@@ -3405,11 +3560,8 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     const btn = $("panelBt");
     btn.onclick = () => toggleSide(!document.body.classList.contains("wide"));
     function toggleSide(v) {
-      document.body.classList.toggle("wide", v);
-      if (!v) {
-        $("side").hidden = false;
-        syncSectionButtons();
-      }
+      setPanel(v, v && $("side").hidden);
+      syncSectionButtons();
       btn.querySelector("span").textContent = v ? "Показать панель" : "Скрыть панель";
       btn.title = btn.querySelector("span").textContent;
       btn.setAttribute("aria-label", btn.title);
@@ -4432,6 +4584,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     setupSimulation();
     dxSetup();
     drawing = drafting(scene);
+    setupPanelMotion(draw);
     studioPanel();
     resize();
     catalog();
@@ -4439,6 +4592,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     new ResizeObserver(resize).observe(stage);
   }
   function resize() {
+    if (panelMoving()) return;
     viewState.width = stage.clientWidth;
     viewState.height = stage.clientHeight;
     renderer.setPixelRatio(
@@ -4454,8 +4608,39 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
   function draw() {
     if (!frame && ready) frame = requestAnimationFrame(render);
   }
+  function cameraFit(width, height, e) {
+    let narrow = width < 660, advanced = viewState.mode !== 0 && !viewState.iso, small = height < 560;
+    let top = small ? advanced ? 42 : 77 : height < 730 ? 77 : 100, bottom = advanced ? small ? 121 : 155 : small ? 65 : 98;
+    if (viewState.mode === 3 && !viewState.iso) {
+      top = small ? 60 : 105;
+      bottom = small ? 120 : 148;
+    }
+    if (viewState.mode === 2 && !viewState.iso)
+      top = small ? 77 : height < 730 ? 95 : 130;
+    let vh = Math.max(height - top - bottom, height * 0.46);
+    let span = Math.max(
+      (viewState.mode === 2 ? 5.94 : 6.43) / vh,
+      (viewState.mode === 2 ? 7.48 : viewState.mode === 3 ? 7.95 : 8.17) / (width * (narrow ? 0.93 : 0.91))
+    ) * height;
+    let blown = Math.max(14.88 / vh, 16.1 / (width * 0.94)) * height;
+    if (viewState.iso)
+      span = Math.max(focusSize / vh, focusSize / (width * 0.83)) * height;
+    else span += (blown - span) * e;
+    return {
+      pixels: height / span,
+      offset: (top - bottom) / 2 + (advanced ? 0 : small ? 0 : 12)
+    };
+  }
+  var lastFit;
+  var originFit;
+  var lastMotion;
   function render(t) {
     frame = 0;
+    const motion = advancePanel(t);
+    if (motion) {
+      viewState.width = motion.width;
+      viewState.height = motion.height;
+    } else if (lastMotion) resize();
     const elapsed = last ? Math.max(0, (t - last) / 1e3) : 0;
     last = t;
     const dt = dxCurrent() && dxRecording() && dx.rows.length > 1 ? elapsed : Math.min(0.075, elapsed);
@@ -4468,29 +4653,24 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     let e = viewState.iso ? 0 : amount;
     pose(viewState.angle + viewState.rounds * 4 * PI, e);
     root.updateMatrixWorld(true);
-    let narrow = viewState.width < 660, advanced = viewState.mode !== 0 && !viewState.iso, small = viewState.height < 560;
-    let top = small ? advanced ? 42 : 77 : viewState.height < 730 ? 77 : 100, bottom = advanced ? small ? 121 : 155 : small ? 65 : 98;
-    if (viewState.mode === 3 && !viewState.iso) {
-      top = small ? 60 : 105;
-      bottom = small ? 120 : 148;
-    }
-    if (viewState.mode === 2 && !viewState.iso)
-      top = small ? 77 : viewState.height < 730 ? 95 : 130;
-    let vh = Math.max(viewState.height - top - bottom, viewState.height * 0.46);
-    let span = Math.max(
-      (viewState.mode === 2 ? 5.94 : 6.43) / vh,
-      (viewState.mode === 2 ? 7.48 : viewState.mode === 3 ? 7.95 : 8.17) / (viewState.width * (narrow ? 0.93 : 0.91))
-    ) * viewState.height;
-    let blown = Math.max(14.88 / vh, 16.1 / (viewState.width * 0.94)) * viewState.height;
-    if (viewState.iso)
-      span = Math.max(focusSize / vh, focusSize / (viewState.width * 0.83)) * viewState.height;
-    else span += (blown - span) * e;
+    const targetFit = cameraFit(
+      motion?.to.width ?? viewState.width,
+      motion?.to.height ?? viewState.height,
+      e
+    );
+    if (motion && motion !== lastMotion) originFit = lastFit ?? targetFit;
+    lastMotion = motion;
+    const progress = motion?.progress ?? 1;
+    lastFit = motion ? {
+      pixels: originFit.pixels + (targetFit.pixels - originFit.pixels) * progress,
+      offset: originFit.offset + (targetFit.offset - originFit.offset) * progress
+    } : targetFit;
     let center = viewState.iso ? focusCenter : new V(
       0.09 + 0.35 * e,
       (viewState.mode === 2 ? 0.49 : 0.22) + 1.15 * e,
       -0.06 + 0.37 * e
     );
-    modelSize = span / scale;
+    modelSize = viewState.height / (lastFit.pixels * scale);
     cam(
       viewState.yaw,
       viewState.pitch,
@@ -4499,7 +4679,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
       viewState.width,
       viewState.height,
       panX,
-      panY + (top - bottom) / 2 + (advanced ? 0 : small ? 0 : 12)
+      panY + lastFit.offset
     );
     shadow.visible = !viewState.iso && viewState.mode !== 2 && e < 0.33 && viewState.pitch > 0.02;
     shadow.material.opacity = clamp(1 - e * 3, 0, 1);
@@ -4517,7 +4697,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     renderFinish(shadow, amount, target, modelSize);
     gizmo();
     const moving = !dxCurrent() || (dx.frame.rpm ?? 0) > 0 || dxRecording() && dx.rows.length > 1;
-    if (viewState.running && moving || amount !== target) draw();
+    if (motion || viewState.running && moving || amount !== target) draw();
   }
   var prevView;
   function gizmo() {
@@ -4693,6 +4873,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     draw();
   }
   function switchTo(m, keep = false) {
+    finishPanelMotion();
     stop();
     clearHover();
     if (!keep) closePart();
