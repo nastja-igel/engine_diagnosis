@@ -27,6 +27,8 @@ function phaseOf(i: number) {
 }
 
 const dxCurrent = () => viewState.mode === 3 && !viewState.iso;
+// The piston pin runs directly behind the normal cylinder label.
+export const pinLabelOffset = () => (viewState.selected === "pin" ? 26 : 0);
 export {
   viewState,
   baseYaw,

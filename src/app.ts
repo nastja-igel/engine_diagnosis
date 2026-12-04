@@ -12,6 +12,13 @@ import {
   type Housing,
 } from "./mode-motion";
 import {
+  partOrbit,
+  turnDuration,
+  cutawayAt,
+  cutawayFor,
+  type Cutaway,
+} from "./part-view";
+import {
   setupPanelMotion,
   advancePanel,
   changeLayout,
@@ -26,6 +33,7 @@ import {
   basePitch,
   reduceMotion,
   phaseOf,
+  pinLabelOffset,
   dxCurrent,
 } from "./state";
 import { prepareSurfaces, applyFinish } from "./surfaces";
@@ -87,7 +95,9 @@ const { dxSetup, dxPlayLabel, dxAdvance, dxSeekTo } = createDiagnostics({
 function paintParts() {
   const pick = hover || viewState.selected;
   const fade = modeFade ?? housing(viewState.mode, viewState.opacity);
-  for (const m of rays) applyFinish(m, pick, fade, focus);
+  if (!flight) cutaway = cutawayFor(guidedPart, viewState.mode, target);
+  for (const m of rays)
+    applyFinish(m, pick, fade, focus, cutaway[m.userData.id] ?? 1);
 }
 function mark() {
   paintParts();
@@ -300,6 +310,8 @@ const reducedViews = matchMedia("(prefers-reduced-motion: reduce)");
 const lastCenter = new V();
 let modeFade: Housing | undefined;
 let focus = wholeEngine;
+let guidedPart = "";
+let cutaway: Cutaway = {};
 let returnOrbit: Orbit | undefined;
 let flight:
   | {
@@ -308,6 +320,7 @@ let flight:
       orbit: Orbit;
       destination?: Orbit;
       focus: Focus;
+      cutaway: Cutaway;
       autoOrbit: boolean;
       fit: Fit;
       center: Vector3;
@@ -349,6 +362,7 @@ function captureFlight(duration: number, destination?: Orbit): typeof flight {
     spread: amount,
     fade: modeFade ?? housing(viewState.mode, viewState.opacity),
     focus,
+    cutaway,
     duration,
     start: performance.now(),
   };
@@ -361,6 +375,11 @@ function advanceMode(time: number) {
   if (flight.autoOrbit)
     useOrbit(orbitAt(flight.orbit, flight.destination ?? defaultOrbit(), k));
   focus = focusAt(flight.focus, viewState.iso ? viewState.selected : "", k);
+  cutaway = cutawayAt(
+    flight.cutaway,
+    cutawayFor(guidedPart, viewState.mode, target),
+    k,
+  );
   const end = housing(viewState.mode, viewState.opacity);
   modeFade = {
     shell: mix(flight.fade.shell, end.shell, k),
@@ -454,7 +473,8 @@ function render(t: number) {
       .applyMatrix4(pistons[0][0].matrixWorld)
       .project(camera);
     $("marker").style.left = ((pix.x + 1) * viewState.width) / 2 + "px";
-    $("marker").style.top = ((1 - pix.y) * viewState.height) / 2 + "px";
+    $("marker").style.top =
+      ((1 - pix.y) * viewState.height) / 2 - pinLabelOffset() + "px";
   }
   drawing.visible = focus.context > 0 && viewState.pitch > 0 && e < 0.75;
   drawing.material.uniforms.gain.value =
@@ -568,12 +588,23 @@ function catalog() {
   $("count").textContent = String(n);
   $("clear").hidden = !q;
 }
-function showPart(id: string) {
+function turnToPart(id: string) {
+  const destination = partOrbit(id, target);
+  const duration = Math.max(
+    turnDuration(orbit(), destination),
+    amount === target ? 0 : 720,
+  );
+  // Retarget the current frame, including any automatic change of engine mode.
+  flight = captureFlight(duration, destination);
+  if (!flight) useOrbit(destination);
+}
+function showPart(id: string, fromList = false) {
   if (!id) return closePart();
   $("side").dispatchEvent(new Event("show-panel"));
   clearHover();
   const staying = viewState.iso;
   viewState.selected = id;
+  guidedPart = fromList ? id : "";
   let p = parts[id];
   stop();
   if (viewState.mode === 3) {
@@ -581,48 +612,22 @@ function showPart(id: string) {
     viewState.monitorMode = false;
   }
   if (!staying) {
+    const hiddenInBlock = [
+      "liner",
+      "stud",
+      "guide",
+      "pickup",
+      "bearing",
+      "gasket",
+    ].includes(id);
     if (viewState.mode === 2 && !inside.has(id))
-      switchTo(
-        [
-          "liner",
-          "stud",
-          "guide",
-          "pickup",
-          "bearing",
-          "gasket",
-          "fuel",
-          "pump",
-          "starter",
-          "intake",
-          "throttle",
-        ].includes(id)
-          ? 1
-          : 0,
-        true,
-      );
-    else if (
-      viewState.mode === 0 &&
-      inside.has(id) &&
-      !["fly", "belt"].includes(id)
-    )
-      switchTo(2, true);
-    else if (
-      viewState.mode === 0 &&
-      [
-        "liner",
-        "stud",
-        "guide",
-        "pickup",
-        "bearing",
-        "gasket",
-        "fuel",
-        "pump",
-        "starter",
-        "intake",
-        "throttle",
-      ].includes(id)
-    )
-      switchTo(1, true);
+      switchTo(hiddenInBlock ? 1 : 0, true);
+    else if (viewState.mode === 0) {
+      if (inside.has(id) && !["fly", "belt"].includes(id)) switchTo(2, true);
+      else if (hiddenInBlock) switchTo(1, true);
+    }
+    if (fromList) turnToPart(id);
+    else manualOrbit();
   }
   $("catalog").hidden = true;
   $("detail").hidden = false;
@@ -656,7 +661,8 @@ function isolate(v: boolean) {
     if (v) {
       stop();
       // Moving between related parts must preserve the original engine view.
-      returnOrbit ??= orbit();
+      returnOrbit ??=
+        flight?.autoOrbit && flight.destination ? flight.destination : orbit();
       pose(viewState.angle + viewState.rounds * 4 * PI, target);
       root.updateMatrixWorld(true);
       const b = bounds(viewState.selected);
@@ -685,6 +691,12 @@ function isolate(v: boolean) {
   mark();
 }
 function closePart() {
+  if (guidedPart && !viewState.iso) {
+    manualOrbit();
+    if (!flight && Object.keys(cutaway).length)
+      flight = captureFlight(300, orbit());
+  }
+  guidedPart = "";
   viewState.selected = "";
   $("catalog").hidden = false;
   $("detail").hidden = true;
@@ -704,7 +716,7 @@ $("side").addEventListener("click", (ev) => {
     return;
   }
   let btn = (ev.target as HTMLElement).closest<HTMLElement>("[data-part]");
-  if (btn?.dataset.part) showPart(btn.dataset.part);
+  if (btn?.dataset.part) showPart(btn.dataset.part, true);
 });
 $("side").onpointerover = (ev) => {
   if (ev.pointerType === "touch" || viewState.iso) return;
@@ -784,6 +796,7 @@ $("amount").oninput = (ev) => {
   if (flight) flight.spread = v;
   amount = v;
   setSpread(v);
+  if (guidedPart) paintParts();
 };
 function stop() {
   viewState.running = false;

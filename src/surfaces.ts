@@ -162,7 +162,13 @@ function prepareSurfaces(
     renderer.render(scene, camera);
   };
 }
-function applyFinish(m: PartMesh, pick: string, fade: Housing, focus: Focus) {
+function applyFinish(
+  m: PartMesh,
+  pick: string,
+  fade: Housing,
+  focus: Focus,
+  opacityLimit: number,
+) {
   const id: string = m.userData.id,
     base: MeshStandardMaterial = m.userData.base,
     idx = materials.indexOf(base),
@@ -172,8 +178,12 @@ function applyFinish(m: PartMesh, pick: string, fade: Housing, focus: Focus) {
       (viewState.mode !== 2 || inside.has(id));
   const isAccessory =
     rotorParts.has(id) || m.parent === rotor || m.parent === impeller;
-  const normalOpacity =
-    lit || inside.has(id) ? 1 : isAccessory ? fade.accessories : fade.shell;
+  const normalOpacity = lit
+    ? 1
+    : Math.min(
+        opacityLimit,
+        inside.has(id) ? 1 : isAccessory ? fade.accessories : fade.shell,
+      );
   const opacity = normalOpacity * focus.context + (focus.parts[id] ?? 0);
   m.visible = true;
   if (!lit && focus.context === 1 && diagnosticPart(m)) {
@@ -181,7 +191,15 @@ function applyFinish(m: PartMesh, pick: string, fade: Housing, focus: Focus) {
     return;
   }
   if (opacity > 0.995) {
-    if (lit) highlight[idx].emissiveIntensity = 0.38 * focus.context;
+    if (lit) {
+      const mat = highlight[idx];
+      // Tint the metal as well as the emitted light so that bright edges
+      // and small brass inserts stand out against the aluminium housing.
+      const tint = id === viewState.selected ? focus.context : 0;
+      mat.color.setRGB(1 - 0.91 * tint, 1 - 0.42 * tint, 1);
+      mat.emissive.setHex(tint ? 0x218bff : 0x6ca9ff);
+      mat.emissiveIntensity = (tint ? 0.72 : 0.38) * focus.context;
+    }
     m.material = lit ? highlight[idx] : base;
     return;
   }

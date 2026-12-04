@@ -11,6 +11,37 @@ const {
 } = require("./build.cjs").testModule("src/mode-motion.ts");
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, a + " != " + b);
 const tau = 2 * Math.PI;
+const { partViews, partOrbit, turnDuration, cutawayAt, cutawayFor } =
+  require("./build.cjs").testModule("src/part-view.ts");
+const { parts } = require("./build.cjs").testModule("src/data.ts");
+assert.deepEqual(Object.keys(partViews).sort(), Object.keys(parts).sort());
+for (const id in parts) {
+  for (const spread of [0, 0.25, 0.5, 0.75, 1]) {
+    const view = partOrbit(id, spread);
+    assert.ok(Math.abs(view.pitch) < Math.PI / 2);
+    const start = { ...view, yaw: view.yaw + 6 * tau - 0.35 };
+    close(turnDuration(start, view), 531);
+    close(orbitAt(start, view, 1).yaw, view.yaw + 6 * tau);
+    for (const mode of [0, 1, 2, 3]) {
+      const mask = cutawayFor(id, mode, spread);
+      for (const [other, opacity] of Object.entries(mask)) {
+        assert.ok(parts[other] && other !== id);
+        assert.ok(opacity > 0 && opacity < 1);
+        const frame = cutawayAt({}, mask, 0.5);
+        close(frame[other], (1 + opacity) / 2);
+        assert.deepEqual(cutawayAt(frame, {}, 0), frame);
+        assert.deepEqual(cutawayAt(frame, {}, 1), {});
+      }
+    }
+  }
+}
+assert.ok(partOrbit("fly", 0).yaw < 0 && partOrbit("drive", 0).yaw > 0);
+assert.ok(partOrbit("pan", 0).pitch < 0 && partOrbit("cap", 0).pitch > 0);
+assert.ok(cutawayFor("pin", 2, 0).piston < 0.2);
+assert.deepEqual(cutawayFor("piston", 1, 1), {});
+console.log(
+  "OK — catalog views, shortest turns and reversible cutaways for all 33 parts.",
+);
 const initial = {
   yaw: 4 * tau - 0.2,
   pitch: -0.6,

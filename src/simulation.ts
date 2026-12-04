@@ -1,7 +1,7 @@
 import { bindSection, syncSectionButtons } from "./inspector";
 import { T } from "./runtime";
 import { $, toRad } from "./dom";
-import { viewState, colors, strokes, phaseOf } from "./state";
+import { viewState, colors, strokes, phaseOf, pinLabelOffset } from "./state";
 
 import { dx, dxFault, dxMissed, dxColors } from "./telemetry";
 import { liftAt, pistons, timing, radians, crankAngles, unit } from "./motor";
@@ -414,7 +414,7 @@ function createSimulation(
           .set(xs[i], pistons[i][0].position.y + 0.018, 0)
           .project(camera),
         u = (p.x + 1) * viewState.width * 0.5,
-        v = (1 - p.y) * viewState.height * 0.5,
+        v = (1 - p.y) * viewState.height * 0.5 - pinLabelOffset(),
         tag = cylLabels[i];
       tag.hidden =
         mask ||
