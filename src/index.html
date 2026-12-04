@@ -12,6 +12,7 @@
 <canvas id="view" tabindex="0" aria-label="Двигатель. Вращайте мышью или стрелками, меняйте масштаб клавишами плюс и минус."></canvas>
 <div id="lesson" hidden><div class="kicker"><b></b>Цилиндр 1</div><h2></h2><p></p></div><div id="marker" hidden>1</div><div id="loading"><span></span>Загрузка модели…</div>
 <div id="simTitle" hidden><div class="kicker"><b></b>Симуляция</div><h1>Работа двигателя</h1><div class="spec">Порядок работы цилиндров <strong>1 · 3 · 4 · 2</strong></div></div>
+<button id="dxBadge" hidden></button>
 <div id="pistonTags" hidden></div>
 <div id="tip" hidden></div>
 <button id="leave" hidden><i data-i="Shrink"></i>Вся модель</button>
@@ -28,7 +29,8 @@
 </div></div>
 </section>
 <aside id="side"><div class="handle"></div>
-<nav id="simTabs" hidden><button id="monitorTab">Симуляция</button><button id="partsTab">Детали</button></nav>
+<nav id="simTabs" hidden><button id="monitorTab">Симуляция</button><button id="diagnosticTab">Диагностика</button><button id="partsTab">Детали</button></nav>
+<!--DIAGNOSTICS-->
 <div id="monitor" hidden>
 <div class="row"><h2>Четыре такта</h2><span id="simAngle"></span></div>
 <div id="cyls"></div>
@@ -50,6 +52,7 @@
 <div class="hint"><i data-i="MousePointer2"></i><p><b>Изучайте детали</b>Наведите курсор для подсказки. Нажмите на деталь или её название в списке, чтобы прочитать описание и рассмотреть её отдельно.</p></div>
 <div class="hint"><i data-i="Layers3"></i><p><b>Разберите двигатель</b>В режиме «Разборка» двигайте ползунок, чтобы раздвинуть узлы. Режим «Внутри» показывает движение механизма. Нажмите на название такта, чтобы перейти к следующему.</p></div>
 <div class="hint"><i data-i="Activity"></i><p><b>Следите за рабочим циклом</b>В режиме «В работе» выберите цилиндр. Меняйте прозрачность и скорость, нажимайте на название такта для перехода к следующему. Ползунок снизу поворачивает коленвал вручную. Пробел ставит показ на паузу.</p></div>
+<div class="hint"><i data-i="Gauge"></i><p><b>Сравнивайте показания</b>Во вкладке «Диагностика» измените параметры вручную или откройте запись. Красным отмечены отклонения от учебного профиля. Обороты задают скорость замедленного показа. Шкала записи и угол коленвала управляются отдельно.</p></div>
 <p class="note">Для этой модели выбраны диаметр цилиндра 84 мм, ход поршня 78,4 мм и длина шатуна между осями 129,6 мм. Привод ГРМ показан без кожуха. Геометрия и фазы рассчитаны для показа принципа работы. Цвета и маршруты потоков условны. Модель не предназначена для изготовления деталей или ремонта.</p>
 </dialog>
 <script>/*APP*/</script></body></html>

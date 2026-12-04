@@ -1,0 +1,56 @@
+#simTabs{gap:0;justify-content:space-between;margin:0 16px}
+#simTabs button{font-size:clamp(.77rem,.86vw,.87rem);letter-spacing:.02em;white-space:nowrap}
+#simTabs button.active{color:#eef5ff;box-shadow:inset 0 -2px #bfd7f4}
+#diagnostics{padding:20px 20px 32px;font-size:.92rem;line-height:1.38}
+#diagnostics h2{font-size:1.06rem;letter-spacing:.04em}
+#diagnostics .row{gap:4px}
+#diagnostics button{transition:background .15s,border-color .15s}
+#dxReset,#dxSave{color:#abc1da;font-size:.85rem}#dxReset:hover,#dxSave:hover{color:white}
+.dx-switch,.dx-tools,#dxPresets,#dxCylinder{display:flex;gap:6px}
+.dx-switch{margin:16px 0 12px;padding:3px;background:#090c10;border-radius:7px;border:1px solid #2b3139}
+.dx-switch button{flex:1;padding:7px 2px;border-radius:4px;color:#9da8b9;font-size:.91rem}
+.dx-switch [aria-pressed=true]{background:#28323e;color:#eff5fc}
+#dxPresets button,.dx-tools button,#dxCylinder button,.dx-transport button,#dxApply{flex:auto;border:1px solid #38414d;border-radius:5px;min-height:33px;color:#ccd7e5;padding:5px 6px;font-size:.83rem;white-space:nowrap}
+#dxPresets button:hover,.dx-tools button:hover,#dxCylinder button:hover,.dx-transport button:hover,#dxApply:hover{background:#242e38;border-color:#8292a5}
+#dxResult{margin:15px 0 9px;color:#a1ddc7;font-size:.91rem;border-left:2px solid currentColor;padding:4px 0 4px 10px}
+#dxResult p{color:#9faebe;margin:3px 0;font-size:.84rem}
+#dxResult[data-state=bad],#dxBadge[data-state=bad],#dxAlerts b,#dxError{color:#ff987e}
+#dxResult[data-state=old],#dxBadge[data-state=old]{color:#efc381}
+#dxAlerts .dx-alert{width:100%;align-items:flex-start;text-align:left;flex-direction:column;gap:4px;margin:8px 0;background:#231a1b;border:1px solid #59332e;border-radius:7px;padding:11px 12px;color:#e7d4d0;font-size:.85rem;white-space:normal}
+#dxAlerts .dx-alert:hover{border-color:#cf715a}
+.dx-alert b{font-size:.9rem}
+#diagnostics .dx-field{padding:13px 0 11px;border-bottom:1px solid #272d34}
+#diagnostics .dx-field label,#dxMiss>.row>span:first-child{font-size:.91rem;letter-spacing:-.015em;color:#c7d0da}
+#diagnostics output,#dxMissValue{font-size:.9rem;color:#e8eff7;font-weight:600;white-space:nowrap}
+#diagnostics input[type=range]{width:100%;height:5px;display:block;accent-color:#bdd4ed;cursor:pointer;margin:14px 0 6px}
+#diagnostics .fault output{color:#ff9377}
+#diagnostics .fault input[type=range]{accent-color:#ff8f74}
+#dxMiss{padding:15px 0 12px}
+#dxCylinder{margin-top:10px}
+#dxCylinder button{flex:1;font-size:1rem}
+#dxCylinder button[aria-pressed=true],#cyls button.dx-flagged{background:#42221e;color:#ffa087;border-color:#ee7456;opacity:1}
+#pistonTags button.dx-flagged{border:2px solid #ff633d!important;background:#6a2112!important;color:white!important;box-shadow:0 0 12px #ff451ec9}
+#diagnostics details{border-top:1px solid var(--line)}
+#diagnostics details summary{padding:12px 0;cursor:pointer;color:#c2d4eb}
+#diagnostics details p,.dx-note,#dxMissHelp{font-size:.855rem;color:#9ca8b7;margin:8px 0;overflow-wrap:anywhere}
+#dxProfile input{background:#151b23;border:1px solid #414f60;color:#e9f0fb;padding:6px;min-width:64px;width:78px;border-radius:4px;font-size:.89rem}
+#dxLimits label{font-size:.84rem;color:#c1c8d1;padding:5px 0}
+#dxApply{width:100%;margin:8px 0}
+#dxBadge{position:absolute;z-index:2;right:23px;top:25px;color:#b8cbe1;font-size:.86rem;letter-spacing:.015em;padding:5px 8px;border-radius:4px;text-align:right;background:#0c1015bd;border:1px solid #303a44}
+#dxBadge:hover{background:#18212b;color:#fff}
+#dxAlerts .dx-compare{color:#fdba9f}
+#dxBadge[data-state=bad]{white-space:pre-line;font-size:.79rem;line-height:1.28;max-width:min(46%,240px);text-align:right}
+@media(max-width:1120px){#dxBadge[data-state=bad]{font-size:.76rem;top:9px;max-width:42%}}
+@media(max-width:520px){#dxBadge[data-state=bad]{font-size:.7rem;max-width:47%;top:5px}}
+#dxSource details{margin-top:11px}#dxSource details summary{font-size:.87rem;padding:10px 0 5px}
+#dxName{max-width:49%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dxTime{color:#aabbcd;white-space:nowrap}
+#dxPlayback{margin-top:14px;font-size:.85rem}#dxPlot{display:block;width:100%;height:46px;border-radius:3px;margin:9px 0;background:#1a2028}
+#diagnostics #dxSeek{margin:11px 0 14px}
+#dxError{font-size:.85rem;padding-top:8px;overflow-wrap:anywhere}
+#dxSave{padding:5px 0}
+@media(max-width:1320px){#diagnostics{padding:16px 16px 25px}#dxPresets{gap:4px}#dxPresets button{padding:4px 5px;font-size:.81rem}}
+@media(max-width:1120px){#dxBadge{top:16px;right:14px;font-size:.79rem;max-width:173px;white-space:normal;line-height:1.35}}
+@media(max-width:800px){#diagnostics{padding-top:12px}.dx-switch{margin:9px 0}.dx-switch button{padding:5px}#dxResult{margin:9px 0 5px}#simTabs{justify-content:flex-start;gap:22px}#dxBadge{top:10px;right:10px}#diagnostics .dx-field{padding:10px 0 7px}}
+@media(max-width:555px){#simTitle .spec{display:none}#dxBadge{top:8px;right:10px;max-width:45%;font-size:.75rem;padding:3px 5px}#simTabs{justify-content:space-between;gap:5px}#simTitle h1{font-size:.86rem}}
+@media(max-width:350px){#dxPresets button{font-size:.74rem}#simTabs button{font-size:.71rem}}
+@media(max-height:530px) and (orientation:landscape){#dxBadge{font-size:.69rem;top:3px;right:4px;max-width:47%}#simTabs{gap:4px;justify-content:space-between}#simTabs button{font-size:.72rem}}

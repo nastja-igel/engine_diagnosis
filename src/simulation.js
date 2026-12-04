@@ -66,6 +66,7 @@ function applyFinish(m,pick){
  const id=m.userData.id,base=m.userData.base,idx=materials.indexOf(base),lit=!iso&&pick===id;
  let shell=mode===3&&!iso&&!rotorParts.has(id)&&m.parent!==rotor&&m.parent!==impeller;
  m.visible=true;
+ if(!lit&&diagnosticPart(m)){m.material=dxHeat[idx];return}
  if(!shell||lit||opacity>.995){m.material=lit?highlight[idx]:base;return}
  if(opacity<.001){m.visible=false;return}
  const weight=({cover:1.12,cam:1,head:.57,gasket:.64,liner:.46,guide:.64,bearing:.72,block:.45,pan:1.22,intake:.59,exhaust:.68,alternator:.62,pump:.69,coil:.94,cap:1.48,stick:1.35,filter:1.18})[id]||.79;
@@ -107,8 +108,8 @@ function setupSimulation(){
  }
  $('opacity').oninput=()=>{opacity=1-Number($('opacity').value)/100;$('opacityValue').value=$('opacity').value+'%';mark()};
  for(let id of ['oil','coolant','gases'])$(id).onchange=()=>{notes();draw()};
- $('monitorTab').onclick=()=>{monitorMode=true;closePart();syncMonitor()};
- $('partsTab').onclick=()=>{monitorMode=false;closePart();syncMonitor()};
+ $('monitorTab').onclick=()=>{dx.tab=false;monitorMode=true;closePart();syncMonitor()};
+ $('partsTab').onclick=()=>{dx.tab=false;monitorMode=false;closePart();syncMonitor()};
 }
 function stream(type,index,color,pts){
  let curve=new T.CatmullRomCurve3(pts.map(p=>new V(...p)));let points=curve.getSpacedPoints(192);
@@ -118,12 +119,12 @@ function stream(type,index,color,pts){
 function notes(){
  let a=[];if($('oil').checked)a.push('Золотистый путь показывает подачу масла от поддона через фильтр к валам и его возврат.');if($('coolant').checked)a.push('Бирюзовый путь идёт от помпы через блок и головку к выходу в радиатор.');$('flowsNote').textContent=a.length?a.join(' ')+' Каналы показаны условно.':'Выберите цилиндр на схеме, чтобы проследить за его тактами.'
 }
-function follow(i){$('side').dispatchEvent(new Event('show-panel'));tracked=i;$('side').scrollTop=0;shown=-1;shownState='';if(selected)closePart();monitorMode=true;syncMonitor();syncCycle();draw()}
+function follow(i){dx.tab=false;$('side').dispatchEvent(new Event('show-panel'));tracked=i;$('side').scrollTop=0;shown=-1;shownState='';if(selected)closePart();monitorMode=true;syncMonitor();syncCycle();draw()}
 function syncMonitor(){
  let sim=mode===3&&!iso;$('simTitle').hidden=$('pistonTags').hidden=!sim;$('side').classList.toggle('simulation',mode===3);$('simTabs').hidden=mode!==3;
  $('monitor').hidden=mode!==3||!monitorMode||!!selected;$('catalog').hidden=!!selected||!$('monitor').hidden;
  $('monitorTab').classList.toggle('active',monitorMode);$('partsTab').classList.toggle('active',!monitorMode);
- $('phase').querySelector('small').textContent=(sim?tracked+1:1)+'-й цилиндр';shown=-1;shownState='';
+ $('phase').querySelector('small').textContent=(sim?tracked+1:1)+'-й цилиндр';shown=-1;shownState='';dxDisplay();
 }
 function animateSim(){
  let active=mode===3&&!iso;simFX.visible=active;if(!active)return;
@@ -136,7 +137,7 @@ function animateSim(){
    let msg='Цилиндр '+(i+1)+' · '+strokes[j];b.title=msg;b.setAttribute('aria-label',msg);b.setAttribute('aria-pressed',i===tracked);cylLabels[i].setAttribute('aria-pressed',i===tracked);cylLabels[i].style.backgroundColor='#121921e8';cylLabels[i].style.borderColor=colors[j];cylLabels[i].style.color=colors[j];g.setAttribute('fill',colors[j]);
   }
   $('follow').textContent='Цилиндр '+(tracked+1);let j=phaseOf(tracked);
-  $('strokeName').textContent=strokes[j];$('strokeName').style.setProperty('--stroke',colors[j]);$('explainText').textContent=$('lesson').querySelector('p').textContent;
+  $('strokeName').textContent=strokes[j];$('strokeName').style.setProperty('--stroke',colors[j]);$('explainText').textContent=dxMissed(tracked)&&j===2?'Сигнал пропуска. В этом цилиндре смесь не даёт нормального рабочего хода. Поршень продолжает двигаться вместе с коленвалом.':$('lesson').querySelector('p').textContent;
   $('valveState').innerHTML='<div><span>Впуск</span><b id="vIn"></b></div><div><span>Выпуск</span><b id="vOut"></b></div><span id="overlap"></span>';
  }
  let inlet=liftAt(angle,-1,tracked)*unit,outlet=liftAt(angle,1,tracked)*unit;
@@ -145,11 +146,12 @@ function animateSim(){
  $('simAngle').textContent=deg+'° / 720°';$('crankAngle').textContent=deg+'°';$('camAngle').textContent=Math.floor(deg/2)+'°';
  for(let [i,{gas,flash,glow}] of chambers.entries()){
  let j=phaseOf(i),f=angle/PI%1,base=pistons[i][0].position.y+.378,h=Math.max(.04,1.495-base);
- gas.visible=glow.visible=doGas;gas.position.set(xs[i],base+h/2,0);gas.scale.y=h;
+ const missed=dxMissed(i);gas.visible=doGas&&dx.frame.rpm>0;glow.visible=gas.visible||missed;gas.position.set(xs[i],base+h/2,0);gas.scale.y=h;
  let uniforms=gas.material.uniforms;uniforms.gas.value.set(colors[j]);uniforms.density.value=[.56,.52+.29*f,.82-.26*f,.54][j];uniforms.heat.value=j===2?Math.pow(1-f,2):0;
  let spark=j===1&&f>.94444?(f-.94444)/.05556:j===2&&f<.145?1-f/.145:0;
- flash.visible=doGas&&spark>.001;flash.material.opacity=spark;flash.scale.set(.45*spark,.056+spark*.05,.45*spark);
- glow.position.set(xs[i],base+.008,0);glow.material.color.set(colors[j]);
+ if(missed&&j===2){uniforms.heat.value=0;uniforms.gas.value.set(0x657486);uniforms.density.value=.27}
+ flash.visible=gas.visible&&!missed&&spark>.001;flash.material.opacity=spark;flash.scale.set(.45*spark,.056+spark*.05,.45*spark);
+ glow.position.set(xs[i],base+.008,0);glow.material.color.set(missed?0xff4825:colors[j]);glow.scale.setScalar(missed?1.13:1);
  let p=tempV.set(xs[i],pistons[i][0].position.y+.018,0).project(camera),u=(p.x+1)*width*.5,v=(1-p.y)*height*.5,tag=cylLabels[i];
  tag.hidden=mask||Math.abs(C(yaw))<.26||v<65||v>height-116||u<10||u>width-10;
  tag.style.transform='translate('+u.toFixed(1)+'px,'+v.toFixed(1)+'px) translate(-50%,-50%)';
@@ -157,8 +159,12 @@ function animateSim(){
  }
  let count=0;
  for(let {type,index,color,points,line} of flows){
-  const liquid=index<0,side=type==='intake'?-1:1,now=liquid?$(type).checked:doGas&&liftAt(angle,side,index)>.0001;
-  line.visible=now;if(!now)continue;
+  const liquid=index<0,side=type==='intake'?-1:1;
+  const issue=liquid&&dxFault(type==='oil'?'oil_bar':'coolant_c');
+  const now=liquid?($(type).checked||issue):doGas&&dx.frame.rpm>0&&liftAt(angle,side,index)>.0001;
+  if(liquid){line.material.color.set(issue?dxColors[type]:color);line.material.opacity=issue?.9:.38}
+  if(issue)color=dxColors[type];
+  line.visible=now;if(!now||dx.frame.rpm==null||dx.frame.rpm===0||type==='oil'&&dx.frame.oil_bar===0)continue;
   const event=timing[side>0?1:0],t=liquid?a/(4*PI):((angle/radians+180*crankAngles[index]-event.start+720)%720)/(event.end-event.start),number=liquid?(points[0].y===-.4?5:31):14;
   pc.set(color);for(let i=0;i<number;i++){
    let f=liquid?(t+i/number)%1:t*1.8-i*.073;if(f<0||f>=1)continue;

@@ -37,14 +37,15 @@ function init(){
  visible();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;light.castShadow=true;light.shadow.mapSize.set(1536,1536);
  Object.assign(light.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.1,far:24});light.shadow.camera.updateProjectionMatrix();light.shadow.normalBias=.014;light.shadow.bias=-.00035;light.shadow.intensity=.78;
  const c=document.createElement('canvas');c.width=c.height=256;let ctx=c.getContext('2d'),grad=ctx.createRadialGradient(128,128,0,128,128,128);for(let [p,a] of [[0,.96],[.35,.8],[.65,.42],[1,0]])grad.addColorStop(p,'rgba(0,1,3,'+a+')');ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);
- shadow=new T.Mesh(new T.PlaneGeometry(9.35,5.8),new T.MeshBasicMaterial({transparent:true,map:new T.CanvasTexture(c),depthWrite:false}));shadow.rotation.x=-PI/2;shadow.position.set(-.085,-2.539,0);scene.add(shadow);ready=true;setupSimulation();drafting();studioPanel();resize();catalog();$('loading').hidden=true;new ResizeObserver(resize).observe(stage);
+ shadow=new T.Mesh(new T.PlaneGeometry(9.35,5.8),new T.MeshBasicMaterial({transparent:true,map:new T.CanvasTexture(c),depthWrite:false}));shadow.rotation.x=-PI/2;shadow.position.set(-.085,-2.539,0);scene.add(shadow);ready=true;setupSimulation();dxSetup();drafting();studioPanel();resize();catalog();$('loading').hidden=true;new ResizeObserver(resize).observe(stage);
 }
 function resize(){width=stage.clientWidth;height=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(2100000/(width*height))));renderer.setSize(width,height,false);draw()}
 function draw(){if(!frame&&ready)frame=requestAnimationFrame(render)}
 function render(t){
- frame=0;let dt=last?Math.min(.075,(t-last)/1000):0;last=t;
+ frame=0;const elapsed=last?Math.max(0,(t-last)/1000):0;last=t;
+ const dt=dxCurrent()&&dxRecording()&&dx.rows.length>1?elapsed:Math.min(.075,elapsed);
  if(amount!==target){let k=clamp((t-start)/650,0,1);amount=from+(target-from)*k*k*(3-2*k);if(k===1)amount=target}
- if(running){angle+=dt*speed*PI*.63;if(angle>=4*PI){angle-=4*PI;rounds++}syncCycle()}
+ if(running)dxAdvance(dt);
  let e=iso?0:amount;expansion=e;pose(angle+rounds*4*PI);root.updateMatrixWorld(true);
  let narrow=width<660,advanced=mode!==0&&!iso,small=height<560;
  let top=small?(advanced?42:77):height<730?77:100,bottom=advanced?(small?121:155):(small?65:98);
@@ -59,7 +60,9 @@ function render(t){
  let pix=new V(0,.035,.51).applyMatrix4(pistons[0][0].matrixWorld).project(camera);
  $('marker').style.left=((pix.x+1)*width/2)+'px';$('marker').style.top=((1-pix.y)*height/2)+'px'
  }
- drawing.visible=!iso&&pitch>0&&e<.75;drawing.material.uniforms.gain.value=clamp(pitch*5.5,0,1)*(1-e);animateSim();renderFinish();gizmo();if(running||amount!==target)draw()
+ drawing.visible=!iso&&pitch>0&&e<.75;drawing.material.uniforms.gain.value=clamp(pitch*5.5,0,1)*(1-e);animateSim();renderFinish();gizmo();
+ const moving=!dxCurrent()||dx.frame.rpm>0||(dxRecording()&&dx.rows.length>1);
+ if((running&&moving)||amount!==target)draw()
 }
 let prevView;function gizmo(){let view=yaw+":"+pitch;if(view===prevView)return;prevView=view;let s='';let vectors=[[C(yaw),S(pitch)*S(yaw),'X','#db603a'],[0,-C(pitch),'Y','#399771'],[-S(yaw),S(pitch)*C(yaw),'Z','#467dbe']];
  for(let [x,y,k,c]of vectors)s+='<path d="M0 0L'+x*26+' '+y*26+'" stroke="'+c+'" stroke-width="1.8"/><circle cx="'+x*26+'" cy="'+y*26+'" r="3.2" fill="'+c+'"/><text text-anchor="middle" dominant-baseline="middle" fill="'+c+'" x="'+x*36+'" y="'+(y*36+1)+'" font-size="11" font-weight="650">'+k+'</text>';
@@ -75,7 +78,7 @@ function catalog(){
 }
 function showPart(id){
  if(!id)return closePart();$('side').dispatchEvent(new Event('show-panel'));clearHover();let staying=iso;iso=false;selected=id;let p=parts[id];stop();
- if(mode===3)monitorMode=false;if(!staying){if(mode===2&&!inside.has(id))switchTo(['liner','stud','guide','pickup','bearing','gasket','fuel','pump','starter','intake','throttle'].includes(id)?1:0,true);else if(mode===0&&inside.has(id)&&!['fly','belt'].includes(id))switchTo(2,true);else if(mode===0&&['liner','stud','guide','pickup','bearing','gasket','fuel','pump','starter','intake','throttle'].includes(id))switchTo(1,true)}
+ if(mode===3){dx.tab=false;monitorMode=false;}if(!staying){if(mode===2&&!inside.has(id))switchTo(['liner','stud','guide','pickup','bearing','gasket','fuel','pump','starter','intake','throttle'].includes(id)?1:0,true);else if(mode===0&&inside.has(id)&&!['fly','belt'].includes(id))switchTo(2,true);else if(mode===0&&['liner','stud','guide','pickup','bearing','gasket','fuel','pump','starter','intake','throttle'].includes(id))switchTo(1,true)}
  $('catalog').hidden=true;$('detail').hidden=false;$('detail').innerHTML='<div class="row"><button class="crumb" id="back">'+ico('Layers')+'Все детали</button><button class="square" aria-label="Закрыть" id="closePart">'+ico('X')+'</button></div><img alt="" class="partPic" src="'+pics[id]+'"><div class="category">'+categories[p.cat][0]+'</div><h2 class="partTitle">'+p.name+'</h2><p>'+p.short+' '+p.desc+'</p><button id="isolate" class="primary"></button><p>'+p.more+'</p><div class="more">Связанные детали</div>'+p.links.map(k=>entry(parts[k])).join('');
  $('side').scrollTop=0;$('back').onclick=$('closePart').onclick=closePart;$('isolate').onclick=()=>isolate(!iso);
  isolate(staying);
@@ -97,14 +100,14 @@ function syncUI(){
 function spread(v,animated){from=amount;target=v;start=performance.now();if(!animated||matchMedia('(prefers-reduced-motion: reduce)').matches)amount=v;$('val').value=Math.round(v*100)+'%';$('amount').value=Math.round(v*100);draw()}
 function switchTo(m,keep=false){stop();clearHover();if(!keep)closePart();mode=m;monitorMode=m===3;reset();spread(m===1?1:0,m!==3);visible();syncUI();light.userData.changed=true;mark();if(m===3&&!reduceMotion)startMotion()}
 all('[data-mode]').forEach(b=>b.onclick=()=>switchTo(+b.dataset.mode));$('amount').oninput=ev=>spread(+ev.target.value/100,false);
-function stop(){running=false;draw();$('play').innerHTML=ico('Play');$('play').title='Запустить';$('play').setAttribute('aria-label','Запустить')}
+function stop(){running=false;dxPlayLabel();draw();$('play').innerHTML=ico('Play');$('play').title='Запустить';$('play').setAttribute('aria-label','Запустить')}
 let shown=-1;
 function syncCycle(){let j=phaseOf(mode===3?tracked:0);$('clock').value=Math.floor(angle/toRad+1e-7);if(j===shown)return;shown=j;
  let label=['Впуск','Сжатие','Рабочий ход','Выпуск'][j];$('phase').lastElementChild.textContent=label;
  $('lesson').querySelector('h2').textContent=label;
  $('lesson').querySelector('p').textContent=['Поршень идёт вниз. Через впускные клапаны в цилиндр поступает смесь воздуха и бензина.','Поршень поднимается. После закрытия впускных клапанов смесь сжимается. Перед верхней точкой появляется искра.','Смесь сгорает. Расширяющиеся газы толкают поршень вниз, а шатун передаёт усилие на коленвал.','Поршень выталкивает газы. К концу выпуска начинают открываться и впускные клапаны.'][j]
 }
-$('play').onclick=()=>{if(running)return stop();startMotion()};function startMotion(){running=true;last=0;$('play').innerHTML=ico('Pause');$('play').title='Пауза';$('play').setAttribute('aria-label','Пауза');draw()};
+$('play').onclick=()=>{if(running)return stop();startMotion()};function startMotion(){if(dxCurrent()&&dxRecording()&&dx.ended)dxSeekTo(0);running=true;dxPlayLabel();last=0;$('play').innerHTML=ico('Pause');$('play').title='Пауза';$('play').setAttribute('aria-label','Пауза');draw()};
 $('clock').oninput=e=>{stop();angle=+e.target.value*toRad;syncCycle();draw()};$('phase').onclick=()=>{stop();let step=Math.floor(angle/PI)+1.5;if(step>=4)rounds++;angle=(step%4)*PI;syncCycle();draw()};$('speed').onclick=()=>{speed=speed===1?.5:speed===.5?.25:1;$('speed').textContent=String(speed).replace('.',',')+'×'};
 function reset(){scale=1;panX=panY=0;yaw=mode===3&&!iso?.437:mode===2&&!iso?.26:baseYaw;pitch=mode===3&&!iso?.237:mode===2&&!iso?.17:basePitch;draw()}
 function zoom(d){scale=clamp(scale*d,.5,4.5);draw()}

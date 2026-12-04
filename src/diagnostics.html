@@ -1,0 +1,43 @@
+<div id="diagnostics" hidden>
+  <div class="row dx-head"><h2>Показания</h2><button id="dxReset" title="Вернуть исходные параметры и учебные пороги">Сбросить</button></div>
+  <div class="dx-switch" aria-label="Источник показаний">
+    <button id="dxManual" aria-pressed="true">Вручную</button>
+    <button id="dxRecord" aria-pressed="false">Запись</button>
+  </div>
+  <div id="dxSource" hidden>
+    <div class="dx-tools">
+      <button id="dxExample">Демо</button><button id="dxLoad">Открыть файл</button>
+      <input hidden id="dxFile" type="file" accept=".json,.csv,text/csv,application/json">
+    </div>
+    <p id="dxError" role="alert" hidden></p>
+    <div id="dxPlayback" hidden>
+      <div class="row"><span id="dxName"></span><span id="dxTime"></span></div>
+      <svg id="dxPlot" viewBox="0 0 280 48" preserveAspectRatio="none" aria-label="График оборотов, цветные интервалы показывают отклонения"></svg>
+      <input id="dxSeek" type="range" min="0" max="36000" value="0" step="1" aria-label="Время записи">
+      <div class="row dx-transport"><button id="dxPrev">Назад</button><button id="dxPlay">Пуск</button><button id="dxNext">Далее</button></div>
+    </div>
+    <details><summary>Формат записи</summary>
+      <p>JSON или CSV до 8 МБ. Для каждого кадра укажите время <code>time_ms</code> в миллисекундах и доступные поля.</p>
+      <p><code>rpm</code> — об/мин, <code>coolant_c</code> — °C, <code>oil_bar</code> — бар, <code>voltage_v</code> — В. Поля <code>misfire_1</code> … <code>misfire_4</code> принимают 1 при пропусках и 0 при их отсутствии.</p>
+      <p>Файл обрабатывается в браузере и никуда не отправляется.</p>
+      <button id="dxSave">Скачать пример JSON</button>
+    </details>
+  </div>
+  <div id="dxPresets">
+    <button data-case="heat">Перегрев</button><button data-case="oil">Масло</button><button data-case="miss">Пропуск №3</button>
+  </div>
+  <div id="dxResult"></div>
+  <div id="dxAlerts"></div>
+  <div id="dxFields"></div>
+  <div id="dxMiss"><div class="row"><span>Пропуски сгорания</span><span id="dxMissValue"></span></div>
+    <div id="dxCylinder"></div><p id="dxMissHelp">Выберите цилиндры для моделирования пропусков.</p>
+  </div>
+  <details id="dxProfile">
+    <summary>Учебные пороги</summary>
+    <p>Границы условны. Для реальных измерений нужен профиль конкретного мотора и режима работы.</p>
+    <div id="dxLimits"></div>
+    <button id="dxApply">Применить пороги</button>
+    <p id="dxLimitsError" role="alert"></p>
+  </details>
+  <p class="dx-note">Подсветка показывает область отклонения. Точную причину поломки по этим данным установить нельзя. Вращение замедлено, угол рассчитан по оборотам.</p>
+</div>

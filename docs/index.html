@@ -59,6 +59,63 @@ h2,#monitor h2,.partTitle,#guide h2{font-size:1.025rem;font-weight:700;letter-sp
 @media(max-width:480px){.modes button i,.modes button[data-mode="3"] i{display:flex}#heading h1,#simTitle h1{font-size:.94rem}.modes button{font-size:.78rem;height:47px}}
 @media(max-width:365px){.modes button{font-size:.714rem}#simTitle .spec{font-size:.71rem}.brand{font-size:.92rem}#cycle #phase{width:91px}}
 @media(max-height:540px) and (orientation:landscape){.modes button i,.modes button[data-mode="3"] i{display:none}.modes button{font-size:.79rem;height:30px;padding:0 5px}#heading h1,#simTitle h1{font-size:.94rem}}
+
+#simTabs{gap:0;justify-content:space-between;margin:0 16px}
+#simTabs button{font-size:clamp(.77rem,.86vw,.87rem);letter-spacing:.02em;white-space:nowrap}
+#simTabs button.active{color:#eef5ff;box-shadow:inset 0 -2px #bfd7f4}
+#diagnostics{padding:20px 20px 32px;font-size:.92rem;line-height:1.38}
+#diagnostics h2{font-size:1.06rem;letter-spacing:.04em}
+#diagnostics .row{gap:4px}
+#diagnostics button{transition:background .15s,border-color .15s}
+#dxReset,#dxSave{color:#abc1da;font-size:.85rem}#dxReset:hover,#dxSave:hover{color:white}
+.dx-switch,.dx-tools,#dxPresets,#dxCylinder{display:flex;gap:6px}
+.dx-switch{margin:16px 0 12px;padding:3px;background:#090c10;border-radius:7px;border:1px solid #2b3139}
+.dx-switch button{flex:1;padding:7px 2px;border-radius:4px;color:#9da8b9;font-size:.91rem}
+.dx-switch [aria-pressed=true]{background:#28323e;color:#eff5fc}
+#dxPresets button,.dx-tools button,#dxCylinder button,.dx-transport button,#dxApply{flex:auto;border:1px solid #38414d;border-radius:5px;min-height:33px;color:#ccd7e5;padding:5px 6px;font-size:.83rem;white-space:nowrap}
+#dxPresets button:hover,.dx-tools button:hover,#dxCylinder button:hover,.dx-transport button:hover,#dxApply:hover{background:#242e38;border-color:#8292a5}
+#dxResult{margin:15px 0 9px;color:#a1ddc7;font-size:.91rem;border-left:2px solid currentColor;padding:4px 0 4px 10px}
+#dxResult p{color:#9faebe;margin:3px 0;font-size:.84rem}
+#dxResult[data-state=bad],#dxBadge[data-state=bad],#dxAlerts b,#dxError{color:#ff987e}
+#dxResult[data-state=old],#dxBadge[data-state=old]{color:#efc381}
+#dxAlerts .dx-alert{width:100%;align-items:flex-start;text-align:left;flex-direction:column;gap:4px;margin:8px 0;background:#231a1b;border:1px solid #59332e;border-radius:7px;padding:11px 12px;color:#e7d4d0;font-size:.85rem;white-space:normal}
+#dxAlerts .dx-alert:hover{border-color:#cf715a}
+.dx-alert b{font-size:.9rem}
+#diagnostics .dx-field{padding:13px 0 11px;border-bottom:1px solid #272d34}
+#diagnostics .dx-field label,#dxMiss>.row>span:first-child{font-size:.91rem;letter-spacing:-.015em;color:#c7d0da}
+#diagnostics output,#dxMissValue{font-size:.9rem;color:#e8eff7;font-weight:600;white-space:nowrap}
+#diagnostics input[type=range]{width:100%;height:5px;display:block;accent-color:#bdd4ed;cursor:pointer;margin:14px 0 6px}
+#diagnostics .fault output{color:#ff9377}
+#diagnostics .fault input[type=range]{accent-color:#ff8f74}
+#dxMiss{padding:15px 0 12px}
+#dxCylinder{margin-top:10px}
+#dxCylinder button{flex:1;font-size:1rem}
+#dxCylinder button[aria-pressed=true],#cyls button.dx-flagged{background:#42221e;color:#ffa087;border-color:#ee7456;opacity:1}
+#pistonTags button.dx-flagged{border:2px solid #ff633d!important;background:#6a2112!important;color:white!important;box-shadow:0 0 12px #ff451ec9}
+#diagnostics details{border-top:1px solid var(--line)}
+#diagnostics details summary{padding:12px 0;cursor:pointer;color:#c2d4eb}
+#diagnostics details p,.dx-note,#dxMissHelp{font-size:.855rem;color:#9ca8b7;margin:8px 0;overflow-wrap:anywhere}
+#dxProfile input{background:#151b23;border:1px solid #414f60;color:#e9f0fb;padding:6px;min-width:64px;width:78px;border-radius:4px;font-size:.89rem}
+#dxLimits label{font-size:.84rem;color:#c1c8d1;padding:5px 0}
+#dxApply{width:100%;margin:8px 0}
+#dxBadge{position:absolute;z-index:2;right:23px;top:25px;color:#b8cbe1;font-size:.86rem;letter-spacing:.015em;padding:5px 8px;border-radius:4px;text-align:right;background:#0c1015bd;border:1px solid #303a44}
+#dxBadge:hover{background:#18212b;color:#fff}
+#dxAlerts .dx-compare{color:#fdba9f}
+#dxBadge[data-state=bad]{white-space:pre-line;font-size:.79rem;line-height:1.28;max-width:min(46%,240px);text-align:right}
+@media(max-width:1120px){#dxBadge[data-state=bad]{font-size:.76rem;top:9px;max-width:42%}}
+@media(max-width:520px){#dxBadge[data-state=bad]{font-size:.7rem;max-width:47%;top:5px}}
+#dxSource details{margin-top:11px}#dxSource details summary{font-size:.87rem;padding:10px 0 5px}
+#dxName{max-width:49%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#dxTime{color:#aabbcd;white-space:nowrap}
+#dxPlayback{margin-top:14px;font-size:.85rem}#dxPlot{display:block;width:100%;height:46px;border-radius:3px;margin:9px 0;background:#1a2028}
+#diagnostics #dxSeek{margin:11px 0 14px}
+#dxError{font-size:.85rem;padding-top:8px;overflow-wrap:anywhere}
+#dxSave{padding:5px 0}
+@media(max-width:1320px){#diagnostics{padding:16px 16px 25px}#dxPresets{gap:4px}#dxPresets button{padding:4px 5px;font-size:.81rem}}
+@media(max-width:1120px){#dxBadge{top:16px;right:14px;font-size:.79rem;max-width:173px;white-space:normal;line-height:1.35}}
+@media(max-width:800px){#diagnostics{padding-top:12px}.dx-switch{margin:9px 0}.dx-switch button{padding:5px}#dxResult{margin:9px 0 5px}#simTabs{justify-content:flex-start;gap:22px}#dxBadge{top:10px;right:10px}#diagnostics .dx-field{padding:10px 0 7px}}
+@media(max-width:555px){#simTitle .spec{display:none}#dxBadge{top:8px;right:10px;max-width:45%;font-size:.75rem;padding:3px 5px}#simTabs{justify-content:space-between;gap:5px}#simTitle h1{font-size:.86rem}}
+@media(max-width:350px){#dxPresets button{font-size:.74rem}#simTabs button{font-size:.71rem}}
+@media(max-height:530px) and (orientation:landscape){#dxBadge{font-size:.69rem;top:3px;right:4px;max-width:47%}#simTabs{gap:4px;justify-content:space-between}#simTabs button{font-size:.72rem}}
 </style></head>
 <body>
 <header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="124" height="36" viewBox="0 0 124 36" role="img" aria-label="ТАКТ"><title>ТАКТ</title><path fill="#eef3f9" d="M2 5 4.5 2.5h27L34 5v1.5H2z"/><path fill="#a7bbd1" d="M2 8h32v2H2z"/><path fill="#dfe9f4" fill-rule="evenodd" d="M2 11.5h32L30.5 15h-7.8L21 17.1v5.4a6.1 6.1 0 1 1-6 0v-5.4L13.3 15H5.5zM18 24.8a3.02 3.02 0 1 0 0 6.04 3.02 3.02 0 1 0 0-6.04Z"/><path d="M18 15.5v5.7" stroke="#63788e" stroke-width="1.4" stroke-linecap="round"/><path fill="#edf2f8" fill-rule="evenodd" d="M44 10h16.4v3.5h-6.2V26h-4V13.5H44zM63.2 26l6.5-16h4.9l6.5 16h-4.2l-1.4-3.65h-6.9L67.3 26zm6.6-6.85h4.55l-2.27-5.97zM85 10h4v6.2h2.85L97.4 10h4.85l-7 7.72L102.62 26h-5.09l-5.76-6.34H89V26h-4zm21.15 0h16.4v3.5h-6.2V26h-4V13.5h-6.2z"/></svg></div>
@@ -70,6 +127,7 @@ h2,#monitor h2,.partTitle,#guide h2{font-size:1.025rem;font-weight:700;letter-sp
 <canvas id="view" tabindex="0" aria-label="Двигатель. Вращайте мышью или стрелками, меняйте масштаб клавишами плюс и минус."></canvas>
 <div id="lesson" hidden><div class="kicker"><b></b>Цилиндр 1</div><h2></h2><p></p></div><div id="marker" hidden>1</div><div id="loading"><span></span>Загрузка модели…</div>
 <div id="simTitle" hidden><div class="kicker"><b></b>Симуляция</div><h1>Работа двигателя</h1><div class="spec">Порядок работы цилиндров <strong>1 · 3 · 4 · 2</strong></div></div>
+<button id="dxBadge" hidden></button>
 <div id="pistonTags" hidden></div>
 <div id="tip" hidden></div>
 <button id="leave" hidden><i data-i="Shrink"></i>Вся модель</button>
@@ -86,7 +144,51 @@ h2,#monitor h2,.partTitle,#guide h2{font-size:1.025rem;font-weight:700;letter-sp
 </div></div>
 </section>
 <aside id="side"><div class="handle"></div>
-<nav id="simTabs" hidden><button id="monitorTab">Симуляция</button><button id="partsTab">Детали</button></nav>
+<nav id="simTabs" hidden><button id="monitorTab">Симуляция</button><button id="diagnosticTab">Диагностика</button><button id="partsTab">Детали</button></nav>
+<div id="diagnostics" hidden>
+  <div class="row dx-head"><h2>Показания</h2><button id="dxReset" title="Вернуть исходные параметры и учебные пороги">Сбросить</button></div>
+  <div class="dx-switch" aria-label="Источник показаний">
+    <button id="dxManual" aria-pressed="true">Вручную</button>
+    <button id="dxRecord" aria-pressed="false">Запись</button>
+  </div>
+  <div id="dxSource" hidden>
+    <div class="dx-tools">
+      <button id="dxExample">Демо</button><button id="dxLoad">Открыть файл</button>
+      <input hidden id="dxFile" type="file" accept=".json,.csv,text/csv,application/json">
+    </div>
+    <p id="dxError" role="alert" hidden></p>
+    <div id="dxPlayback" hidden>
+      <div class="row"><span id="dxName"></span><span id="dxTime"></span></div>
+      <svg id="dxPlot" viewBox="0 0 280 48" preserveAspectRatio="none" aria-label="График оборотов, цветные интервалы показывают отклонения"></svg>
+      <input id="dxSeek" type="range" min="0" max="36000" value="0" step="1" aria-label="Время записи">
+      <div class="row dx-transport"><button id="dxPrev">Назад</button><button id="dxPlay">Пуск</button><button id="dxNext">Далее</button></div>
+    </div>
+    <details><summary>Формат записи</summary>
+      <p>JSON или CSV до 8 МБ. Для каждого кадра укажите время <code>time_ms</code> в миллисекундах и доступные поля.</p>
+      <p><code>rpm</code> — об/мин, <code>coolant_c</code> — °C, <code>oil_bar</code> — бар, <code>voltage_v</code> — В. Поля <code>misfire_1</code> … <code>misfire_4</code> принимают 1 при пропусках и 0 при их отсутствии.</p>
+      <p>Файл обрабатывается в браузере и никуда не отправляется.</p>
+      <button id="dxSave">Скачать пример JSON</button>
+    </details>
+  </div>
+  <div id="dxPresets">
+    <button data-case="heat">Перегрев</button><button data-case="oil">Масло</button><button data-case="miss">Пропуск №3</button>
+  </div>
+  <div id="dxResult"></div>
+  <div id="dxAlerts"></div>
+  <div id="dxFields"></div>
+  <div id="dxMiss"><div class="row"><span>Пропуски сгорания</span><span id="dxMissValue"></span></div>
+    <div id="dxCylinder"></div><p id="dxMissHelp">Выберите цилиндры для моделирования пропусков.</p>
+  </div>
+  <details id="dxProfile">
+    <summary>Учебные пороги</summary>
+    <p>Границы условны. Для реальных измерений нужен профиль конкретного мотора и режима работы.</p>
+    <div id="dxLimits"></div>
+    <button id="dxApply">Применить пороги</button>
+    <p id="dxLimitsError" role="alert"></p>
+  </details>
+  <p class="dx-note">Подсветка показывает область отклонения. Точную причину поломки по этим данным установить нельзя. Вращение замедлено, угол рассчитан по оборотам.</p>
+</div>
+
 <div id="monitor" hidden>
 <div class="row"><h2>Четыре такта</h2><span id="simAngle"></span></div>
 <div id="cyls"></div>
@@ -108,6 +210,7 @@ h2,#monitor h2,.partTitle,#guide h2{font-size:1.025rem;font-weight:700;letter-sp
 <div class="hint"><i data-i="MousePointer2"></i><p><b>Изучайте детали</b>Наведите курсор для подсказки. Нажмите на деталь или её название в списке, чтобы прочитать описание и рассмотреть её отдельно.</p></div>
 <div class="hint"><i data-i="Layers3"></i><p><b>Разберите двигатель</b>В режиме «Разборка» двигайте ползунок, чтобы раздвинуть узлы. Режим «Внутри» показывает движение механизма. Нажмите на название такта, чтобы перейти к следующему.</p></div>
 <div class="hint"><i data-i="Activity"></i><p><b>Следите за рабочим циклом</b>В режиме «В работе» выберите цилиндр. Меняйте прозрачность и скорость, нажимайте на название такта для перехода к следующему. Ползунок снизу поворачивает коленвал вручную. Пробел ставит показ на паузу.</p></div>
+<div class="hint"><i data-i="Gauge"></i><p><b>Сравнивайте показания</b>Во вкладке «Диагностика» измените параметры вручную или откройте запись. Красным отмечены отклонения от учебного профиля. Обороты задают скорость замедленного показа. Шкала записи и угол коленвала управляются отдельно.</p></div>
 <p class="note">Для этой модели выбраны диаметр цилиндра 84 мм, ход поршня 78,4 мм и длина шатуна между осями 129,6 мм. Привод ГРМ показан без кожуха. Геометрия и фазы рассчитаны для показа принципа работы. Цвета и маршруты потоков условны. Модель не предназначена для изготовления деталей или ремонта.</p>
 </dialog>
 <script>(()=>{
@@ -938,14 +1041,15 @@ function init(){
  visible();renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;light.castShadow=true;light.shadow.mapSize.set(1536,1536);
  Object.assign(light.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.1,far:24});light.shadow.camera.updateProjectionMatrix();light.shadow.normalBias=.014;light.shadow.bias=-.00035;light.shadow.intensity=.78;
  const c=document.createElement('canvas');c.width=c.height=256;let ctx=c.getContext('2d'),grad=ctx.createRadialGradient(128,128,0,128,128,128);for(let [p,a] of [[0,.96],[.35,.8],[.65,.42],[1,0]])grad.addColorStop(p,'rgba(0,1,3,'+a+')');ctx.fillStyle=grad;ctx.fillRect(0,0,256,256);
- shadow=new T.Mesh(new T.PlaneGeometry(9.35,5.8),new T.MeshBasicMaterial({transparent:true,map:new T.CanvasTexture(c),depthWrite:false}));shadow.rotation.x=-PI/2;shadow.position.set(-.085,-2.539,0);scene.add(shadow);ready=true;setupSimulation();drafting();studioPanel();resize();catalog();$('loading').hidden=true;new ResizeObserver(resize).observe(stage);
+ shadow=new T.Mesh(new T.PlaneGeometry(9.35,5.8),new T.MeshBasicMaterial({transparent:true,map:new T.CanvasTexture(c),depthWrite:false}));shadow.rotation.x=-PI/2;shadow.position.set(-.085,-2.539,0);scene.add(shadow);ready=true;setupSimulation();dxSetup();drafting();studioPanel();resize();catalog();$('loading').hidden=true;new ResizeObserver(resize).observe(stage);
 }
 function resize(){width=stage.clientWidth;height=stage.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt(2100000/(width*height))));renderer.setSize(width,height,false);draw()}
 function draw(){if(!frame&&ready)frame=requestAnimationFrame(render)}
 function render(t){
- frame=0;let dt=last?Math.min(.075,(t-last)/1000):0;last=t;
+ frame=0;const elapsed=last?Math.max(0,(t-last)/1000):0;last=t;
+ const dt=dxCurrent()&&dxRecording()&&dx.rows.length>1?elapsed:Math.min(.075,elapsed);
  if(amount!==target){let k=clamp((t-start)/650,0,1);amount=from+(target-from)*k*k*(3-2*k);if(k===1)amount=target}
- if(running){angle+=dt*speed*PI*.63;if(angle>=4*PI){angle-=4*PI;rounds++}syncCycle()}
+ if(running)dxAdvance(dt);
  let e=iso?0:amount;expansion=e;pose(angle+rounds*4*PI);root.updateMatrixWorld(true);
  let narrow=width<660,advanced=mode!==0&&!iso,small=height<560;
  let top=small?(advanced?42:77):height<730?77:100,bottom=advanced?(small?121:155):(small?65:98);
@@ -960,7 +1064,9 @@ function render(t){
  let pix=new V(0,.035,.51).applyMatrix4(pistons[0][0].matrixWorld).project(camera);
  $('marker').style.left=((pix.x+1)*width/2)+'px';$('marker').style.top=((1-pix.y)*height/2)+'px'
  }
- drawing.visible=!iso&&pitch>0&&e<.75;drawing.material.uniforms.gain.value=clamp(pitch*5.5,0,1)*(1-e);animateSim();renderFinish();gizmo();if(running||amount!==target)draw()
+ drawing.visible=!iso&&pitch>0&&e<.75;drawing.material.uniforms.gain.value=clamp(pitch*5.5,0,1)*(1-e);animateSim();renderFinish();gizmo();
+ const moving=!dxCurrent()||dx.frame.rpm>0||(dxRecording()&&dx.rows.length>1);
+ if((running&&moving)||amount!==target)draw()
 }
 let prevView;function gizmo(){let view=yaw+":"+pitch;if(view===prevView)return;prevView=view;let s='';let vectors=[[C(yaw),S(pitch)*S(yaw),'X','#db603a'],[0,-C(pitch),'Y','#399771'],[-S(yaw),S(pitch)*C(yaw),'Z','#467dbe']];
  for(let [x,y,k,c]of vectors)s+='<path d="M0 0L'+x*26+' '+y*26+'" stroke="'+c+'" stroke-width="1.8"/><circle cx="'+x*26+'" cy="'+y*26+'" r="3.2" fill="'+c+'"/><text text-anchor="middle" dominant-baseline="middle" fill="'+c+'" x="'+x*36+'" y="'+(y*36+1)+'" font-size="11" font-weight="650">'+k+'</text>';
@@ -976,7 +1082,7 @@ function catalog(){
 }
 function showPart(id){
  if(!id)return closePart();$('side').dispatchEvent(new Event('show-panel'));clearHover();let staying=iso;iso=false;selected=id;let p=parts[id];stop();
- if(mode===3)monitorMode=false;if(!staying){if(mode===2&&!inside.has(id))switchTo(['liner','stud','guide','pickup','bearing','gasket','fuel','pump','starter','intake','throttle'].includes(id)?1:0,true);else if(mode===0&&inside.has(id)&&!['fly','belt'].includes(id))switchTo(2,true);else if(mode===0&&['liner','stud','guide','pickup','bearing','gasket','fuel','pump','starter','intake','throttle'].includes(id))switchTo(1,true)}
+ if(mode===3){dx.tab=false;monitorMode=false;}if(!staying){if(mode===2&&!inside.has(id))switchTo(['liner','stud','guide','pickup','bearing','gasket','fuel','pump','starter','intake','throttle'].includes(id)?1:0,true);else if(mode===0&&inside.has(id)&&!['fly','belt'].includes(id))switchTo(2,true);else if(mode===0&&['liner','stud','guide','pickup','bearing','gasket','fuel','pump','starter','intake','throttle'].includes(id))switchTo(1,true)}
  $('catalog').hidden=true;$('detail').hidden=false;$('detail').innerHTML='<div class="row"><button class="crumb" id="back">'+ico('Layers')+'Все детали</button><button class="square" aria-label="Закрыть" id="closePart">'+ico('X')+'</button></div><img alt="" class="partPic" src="'+pics[id]+'"><div class="category">'+categories[p.cat][0]+'</div><h2 class="partTitle">'+p.name+'</h2><p>'+p.short+' '+p.desc+'</p><button id="isolate" class="primary"></button><p>'+p.more+'</p><div class="more">Связанные детали</div>'+p.links.map(k=>entry(parts[k])).join('');
  $('side').scrollTop=0;$('back').onclick=$('closePart').onclick=closePart;$('isolate').onclick=()=>isolate(!iso);
  isolate(staying);
@@ -998,14 +1104,14 @@ function syncUI(){
 function spread(v,animated){from=amount;target=v;start=performance.now();if(!animated||matchMedia('(prefers-reduced-motion: reduce)').matches)amount=v;$('val').value=Math.round(v*100)+'%';$('amount').value=Math.round(v*100);draw()}
 function switchTo(m,keep=false){stop();clearHover();if(!keep)closePart();mode=m;monitorMode=m===3;reset();spread(m===1?1:0,m!==3);visible();syncUI();light.userData.changed=true;mark();if(m===3&&!reduceMotion)startMotion()}
 all('[data-mode]').forEach(b=>b.onclick=()=>switchTo(+b.dataset.mode));$('amount').oninput=ev=>spread(+ev.target.value/100,false);
-function stop(){running=false;draw();$('play').innerHTML=ico('Play');$('play').title='Запустить';$('play').setAttribute('aria-label','Запустить')}
+function stop(){running=false;dxPlayLabel();draw();$('play').innerHTML=ico('Play');$('play').title='Запустить';$('play').setAttribute('aria-label','Запустить')}
 let shown=-1;
 function syncCycle(){let j=phaseOf(mode===3?tracked:0);$('clock').value=Math.floor(angle/toRad+1e-7);if(j===shown)return;shown=j;
  let label=['Впуск','Сжатие','Рабочий ход','Выпуск'][j];$('phase').lastElementChild.textContent=label;
  $('lesson').querySelector('h2').textContent=label;
  $('lesson').querySelector('p').textContent=['Поршень идёт вниз. Через впускные клапаны в цилиндр поступает смесь воздуха и бензина.','Поршень поднимается. После закрытия впускных клапанов смесь сжимается. Перед верхней точкой появляется искра.','Смесь сгорает. Расширяющиеся газы толкают поршень вниз, а шатун передаёт усилие на коленвал.','Поршень выталкивает газы. К концу выпуска начинают открываться и впускные клапаны.'][j]
 }
-$('play').onclick=()=>{if(running)return stop();startMotion()};function startMotion(){running=true;last=0;$('play').innerHTML=ico('Pause');$('play').title='Пауза';$('play').setAttribute('aria-label','Пауза');draw()};
+$('play').onclick=()=>{if(running)return stop();startMotion()};function startMotion(){if(dxCurrent()&&dxRecording()&&dx.ended)dxSeekTo(0);running=true;dxPlayLabel();last=0;$('play').innerHTML=ico('Pause');$('play').title='Пауза';$('play').setAttribute('aria-label','Пауза');draw()};
 $('clock').oninput=e=>{stop();angle=+e.target.value*toRad;syncCycle();draw()};$('phase').onclick=()=>{stop();let step=Math.floor(angle/PI)+1.5;if(step>=4)rounds++;angle=(step%4)*PI;syncCycle();draw()};$('speed').onclick=()=>{speed=speed===1?.5:speed===.5?.25:1;$('speed').textContent=String(speed).replace('.',',')+'×'};
 function reset(){scale=1;panX=panY=0;yaw=mode===3&&!iso?.437:mode===2&&!iso?.26:baseYaw;pitch=mode===3&&!iso?.237:mode===2&&!iso?.17:basePitch;draw()}
 function zoom(d){scale=clamp(scale*d,.5,4.5);draw()}
@@ -1034,6 +1140,354 @@ document.onkeydown=e=>{if($('guide').open||e.target.tagName==='INPUT')return;if(
  switch(e.key){case 'ArrowRight':yaw+=.12;break;case 'ArrowLeft':yaw-=.12;break;case 'ArrowUp':pitch+=.1;break;case 'ArrowDown':pitch-=.1;break;case '+':case '=':zoom(1.15);break;case '-':zoom(.87);break;case '0':reset();break;default:return}pitch=clamp(pitch,-1.52,1.52);e.preventDefault();draw()};
 function boot(){try{init();switchTo(3)}catch(err){console.error(err);$('loading').textContent='Не удалось включить 3D. Откройте страницу в браузере с поддержкой WebGL 2. '+err.message;catalog()}
 
+}
+
+// The adapter boundary is a full, timestamped sample. Never carry a missing
+// measurement forward or silently substitute a manual value into a recording.
+function createSignalModel() {
+  const fields = {
+    rpm:       ['Обороты', 'об/мин', 0, 20000, 50, 850, 7000],
+    coolant_c: ['Температура ОЖ', '°C', -80, 220, 1, 89, 140],
+    oil_bar:   ['Давление масла', 'бар', 0, 40, 0.1, 2.8, 8],
+    voltage_v: ['Напряжение', 'В', 0, 60, 0.1, 14.1, 18]
+  };
+  const flags = [1,2,3,4].map(n=>'misfire_'+n);
+  const names = [...Object.keys(fields), ...flags];
+  const defaults = {rpm:6000, coolant_c:105, oil_bar:0.8, voltage_v:12.5};
+  const normal = () => Object.fromEntries(names.map(k=>[k,fields[k]?.[5] ?? 0]));
+  const error = msg=>{throw new Error(msg)};
+  function number(raw, label) {
+    if(typeof raw==='string' && /^[+-]?(?:\d+([.,]\d+)?|[.,]\d+)$/.test(raw.trim())) raw=Number(raw.trim().replace(',','.'));
+    if(typeof raw!=='number'||!Number.isFinite(raw)) error(label+' — ожидается число.');
+    return raw;
+  }
+  function sample(raw, prev=-1) {
+    if(!raw||typeof raw!=='object'||Array.isArray(raw)) error('Нужен объект с показаниями.');
+    const t=number(raw.time_ms,'time_ms');
+    if(!Number.isSafeInteger(t)||t<0||t<=prev) error('Время в мс должно быть целым, неотрицательным и строго возрастать.');
+    let result={time_ms:t},count=0;
+    for(const k of names) {
+      let v=raw[k];
+      if(v==null || (typeof v==='string'&&!v.trim())) {result[k]=null;continue}
+      if(flags.includes(k)&&typeof v==='boolean')v=Number(v);
+      const n=number(v,k);
+      if(flags.includes(k)) {if(n!==0 && n!==1)error(k+' — только 0 или 1.')}
+      else if(n<fields[k][2]||n>fields[k][3])error(k+' вне диапазона формата. Проверьте единицы.');
+      result[k]=n;count++;
+    }
+    if(!count)error('Нет известных показаний. Проверьте названия полей.');
+    return result;
+  }
+  function parse(text) {
+    text=text.replace(/^\uFEFF/,'').trim();
+    let data;
+    if(/^[\[{]/.test(text)){
+      try {data=JSON.parse(text)}catch{error('Некорректный JSON. Загрузите массив кадров с time_ms.')}
+      if(!Array.isArray(data))data=data?.samples??[data];
+    }else{
+      const lines=text.split(/\r?\n/).filter(x=>x.trim());
+      if(lines.length<2)error('Нужен заголовок и хотя бы один кадр.');
+      const sep=lines[0].includes(';')?';':',';
+      const split=row=>row.split(sep).map(x=>x.trim().replace(/^"(.*)"$/,'$1'));
+      const header=split(lines.shift());
+      if(!header.includes('time_ms')||new Set(header).size!==header.length)error('Нужен столбец time_ms и уникальные названия полей.');
+      data=lines.map((line,i)=>{
+        const values=split(line);
+        if(values.length!==header.length)error('Строка '+(i+2)+' — неверное число полей.');
+        return Object.fromEntries(header.map((k,j)=>[k,values[j]]));
+      });
+    }
+    if(!Array.isArray(data)||!data.length||data.length>100000)error('Допустимо от 1 до 100 000 кадров.');
+    let last=-1;
+    return data.map((row,i)=>{
+      try{const f=sample(row,last);last=f.time_ms;return f}
+      catch(e){error('Кадр '+(i+1)+'. '+e.message)}
+    });
+  }
+  function faults(frame,profile=defaults) {
+    const out=[];
+    const active=frame.rpm!=null && frame.rpm>0;
+    if(frame.rpm>profile.rpm)out.push({key:'rpm',title:'Высокие обороты',note:'Выделен коленвал. Скорость выше границы профиля.'});
+    if(frame.coolant_c!=null&&frame.coolant_c>profile.coolant_c)
+      out.push({key:'coolant_c',title:'Высокая температура ОЖ',note:'Выделен контур охлаждения. Одного показания недостаточно, чтобы определить причину.'});
+    if(active&&frame.oil_bar!=null&&frame.oil_bar<profile.oil_bar)
+      out.push({key:'oil_bar',title:'Низкое давление масла',note:'Выделена система смазки. Давление сравнивается с учебным минимумом при работающем моторе.'});
+    if(active&&frame.voltage_v!=null&&frame.voltage_v<profile.voltage_v)
+      out.push({key:'voltage_v',title:'Низкое напряжение',note:'Выделена зона генератора. Измерение относится ко всей бортовой сети.'});
+    flags.forEach((key,i)=>{if(frame[key]===1)out.push({key,cylinder:i,title:'Пропуски · цилиндр '+(i+1),note:'В этом цилиндре отмечен пропуск сгорания. Причина по одному сигналу неизвестна.'})});
+    return out;
+  }
+  function demo(){
+    return Array.from({length:37},(_,i)=>({
+      ...normal(),time_ms:i*1000,rpm:[850,1100,1550,1800,1850,1720][i]??(i<15?1550:1200),
+      coolant_c:i<12?89+i:i<21?101+Math.min(11,(i-12)*2):Math.max(90,112-(i-21)*3),
+      oil_bar:i>=23&&i<=28?.45:2.8,misfire_3:Number(i>=5&&i<=12),voltage_v:i>=29&&i<=32?11.9:14.1
+    }));
+  }
+  function indexAt(rows,t){
+    let a=0,b=rows.length-1;while(a<b){const m=Math.ceil((a+b)/2);if(rows[m].time_ms<=t)a=m;else b=m-1}return a;
+  }
+  return {fields,flags,names,defaults,normal,sample,parse,faults,demo,indexAt};
+}
+if(typeof module!=='undefined' && module.exports)module.exports=createSignalModel;
+
+// The adapter, file player and manual controls use the same diagnostic rules.
+const Signals=createSignalModel();
+const dx={
+  tab:true,source:'manual',manual:Signals.normal(),frame:Signals.normal(),
+  limits:{...Signals.defaults},alerts:[],flags:new Set(),rows:[],time:0,
+  idx:-1,name:'',stale:false,ended:false,integral:[],liveLast:-1,expires:0
+};
+const dxHeat=materials.map(m=>{const v=m.clone();v.emissive.setHex(0xff3a17);v.emissiveIntensity=.9;return v});
+const dText=(id,value)=>{const n=$(id);if(n.textContent!==value)n.textContent=value};
+const dFmt=(n,f=1)=>n==null?'—':n.toLocaleString('ru-RU',{maximumFractionDigits:f});
+const dxRate=PI*.63/850;
+const dxRecording=()=>dx.source==='record'&&dx.rows.length>0;
+const dxCurrent=()=>mode===3&&!iso;
+const dxFault=(k)=>dxCurrent()&&dx.flags.has(k);
+const dxMissed=i=>dxFault('misfire_'+(i+1))&&dx.frame.rpm>0;
+const dxColors={coolant:0xff512d,oil:0xff385c};
+function diagnosticPart(mesh) {
+  if(!dxCurrent()||!dx.alerts.length)return false;
+  const g=mesh.parent;
+  if(g===crank&&dx.flags.has('rpm'))return true;
+  if(g.userData.id==='alternator'&&dx.flags.has('voltage_v'))return true;
+  return false;
+}
+function dxDisplay(){
+  const enabled=dxCurrent(),view=enabled&&dx.tab&&!selected;
+  $('diagnostics').hidden=!view;
+  $('diagnosticTab').classList.toggle('active',view);
+  if(view){
+    $('monitor').hidden=$('catalog').hidden=true;
+    for(const id of ['monitorTab','partsTab'])$(id).classList.remove('active');
+  }
+  $('dxBadge').hidden=!enabled;
+}
+function dxOpen(){
+  $('side').dispatchEvent(new Event('show-panel'));dx.tab=true;
+  monitorMode=true;closePart();$('side').scrollTop=0;syncMonitor();dxPaint();
+}
+function dxPaint(){
+  const manual=dx.source==='manual',live=dx.source==='live',record=dxRecording();
+  const f=dx.frame;
+  const previous=dx.flags;
+  dx.alerts=Signals.faults(f,dx.limits);dx.flags=new Set(dx.alerts.map(x=>x.key));
+  const unknown=Signals.names.filter(k=>f[k]==null);
+  const title=dx.stale?'Данные устарели':dx.alerts.length?'Отклонений: '+dx.alerts.length:
+    unknown.length===Signals.names.length?'Нет данных':f.rpm===0?'Двигатель остановлен':
+    unknown.length?'Неполные данные':'В пределах профиля';
+  const signal=dx.stale?'old':dx.alerts.length?'bad':unknown.length||f.rpm===0?'old':'ok';
+  const source=manual?'Вручную':live?'Поток':dx.name||'Запись';
+  $('dxManual').setAttribute('aria-pressed',manual);
+  $('dxRecord').setAttribute('aria-pressed',!manual);
+  $('dxPresets').hidden=!manual;$('dxSource').hidden=manual;
+  $('dxPlayback').hidden=!record;
+  $('dxResult').dataset.state=signal;
+  $('dxResult').textContent=title;
+  const detail=unknown.length?'Нет показаний: '+unknown.length+' из '+Signals.names.length+'. ':'';
+  const missingRPM=f.rpm==null?'Без оборотов движение приостановлено.':f.rpm===0?'При остановке пороги давления и напряжения не применяются.':'';
+  const info=detail+missingRPM;
+  if(info){let p=document.createElement('p');p.textContent=info;$('dxResult').append(p)}
+  $('dxBadge').dataset.state=signal;
+  const sourceLabel=manual?'Модель':live?'Поток':dx.name==='Демозапись'?'Демо':'Запись';
+  const alertLabel=dx.alerts.length?dx.alerts[0].title+(dx.alerts.length>1?' +'+(dx.alerts.length-1):''):'';
+  $('dxBadge').textContent=sourceLabel+' · '+(f.rpm==null?'нет об/мин':dFmt(f.rpm,0)+' об/мин')+(alertLabel?'\n'+alertLabel:dx.stale?' · нет связи':'');
+  $('dxBadge').title='Открыть диагностику';
+  $('dxAlerts').replaceChildren();
+  for(const a of dx.alerts){
+    const item=document.createElement('button');item.className='dx-alert';
+    const head=document.createElement('b');head.textContent=a.title;
+    const note=document.createElement('span');note.textContent=a.note;
+    if(!a.key.startsWith('misfire_')){
+      const readout=document.createElement('span');
+      readout.className='dx-compare';
+      const above=['rpm','coolant_c'].includes(a.key);
+      readout.textContent=dFmt(f[a.key],2)+' '+Signals.fields[a.key][1]+' · '+(above?'макс. ':'мин. ')+dFmt(dx.limits[a.key],2);
+      item.append(head,readout,note)
+    }else item.append(head,note);
+    item.title='Показать на модели';
+    item.onclick=()=>{
+      reset();if(a.cylinder!=null){tracked=a.cylinder;shownState='';shown=-1;syncMonitor();syncCycle()}
+      if(a.key==='voltage_v'){yaw=.87;pitch=.28}
+      if(a.key==='coolant_c'){yaw=-.28;pitch=.35}
+      if(a.key==='oil_bar'){yaw=.22;pitch=.07}
+      if(opacity>.3){$('opacity').value=84;$('opacity').oninput()}
+      draw();
+    };
+    $('dxAlerts').append(item)
+  }
+  for(const [k,[label,u]] of Object.entries(Signals.fields)){
+    const slider=$('set_'+k),val=f[k],line=$('field_'+k);
+    slider.hidden=!manual;slider.value=val??0;
+    line.classList.toggle('fault',dx.flags.has(k));
+    const txt=val==null?'Нет данных':dFmt(val,k==='rpm'?0:2)+' '+u;
+    dText('read_'+k,txt);slider.setAttribute('aria-valuetext',txt);
+  }
+  let count=0;
+  Signals.flags.forEach((k,i)=>{
+    const b=$('mis_'+i),miss=f[k]===1;
+    b.disabled=!manual;b.setAttribute('aria-pressed',miss);b.textContent=f[k]==null?'—':String(i+1);
+    b.setAttribute('aria-label','Цилиндр '+(i+1)+(f[k]==null?' без данных':' · пропуски'));
+    cylLabels[i].classList.toggle('dx-flagged',miss);
+    cylBtns[i].b.classList.toggle('dx-flagged',miss);
+    if(miss)count++;
+  });
+  dText('dxMissValue',count?count+' из 4':Signals.flags.some(k=>f[k]==null)?'—':'Нет');
+  dText('dxMissHelp',manual?'Выберите цилиндры для моделирования пропусков.':'Красный цвет обозначает пропуски. Прочерк означает отсутствие данных.');
+  $('dxRecord').textContent=live?'Поток':'Запись';
+  $('dxName').textContent=source;$('dxName').title=source;
+  if(record)dxPosition();
+  if(previous.size!==dx.flags.size||[...previous].some(k=>!dx.flags.has(k))){
+    shownState='';shown=-1;syncCycle();mark()
+  }else draw();
+}
+function dxTabManual(){
+  const resume=running||dx.stale||dx.ended||(!dxRecording()&&dx.source==='record');
+  dxDisconnect();dx.source='manual';dx.stale=false;dx.ended=false;
+  dx.frame=dx.manual;$('dxError').hidden=true;dxPaint();
+  if(resume&&!running&&!reduceMotion)startMotion()
+}
+function dxPosition(){
+  if(!dxRecording())return;
+  const duration=dx.rows.at(-1).time_ms-dx.rows[0].time_ms;
+  $('dxSeek').value=dx.time;
+  $('dxSeek').disabled=!duration;
+  $('dxCursor').setAttribute('x1',duration?dx.time/duration*280:0);
+  $('dxCursor').setAttribute('x2',duration?dx.time/duration*280:0);
+  dText('dxTime',dFmt(dx.time/1000,1)+' / '+dFmt(duration/1000,1)+' с');
+  $('dxPrev').disabled=dx.idx===0;$('dxNext').disabled=dx.idx===dx.rows.length-1;
+  dxPlayLabel();
+}
+function dxPlayLabel(){
+  dText('dxPlay',running?'Пауза':dx.ended?'Сначала':'Пуск')
+}
+function dxGraph(){
+  if(!dx.rows.length)return;
+  const start=dx.rows[0].time_ms,duration=dx.rows.at(-1).time_ms-start;
+  const max=dx.rows.reduce((acc,f)=>Math.max(acc,f.rpm||0),1000);
+  const svg=$('dxPlot');let intervals='',path='',pen=false;
+  const group=Math.max(1,Math.ceil(dx.rows.length/420));
+  for(let i=0;i<dx.rows.length;i+=group){
+    const item=dx.rows[i],x=(item.time_ms-start)/(duration||1)*280;
+    const next=dx.rows[i+group],end=next?(next.time_ms-start)/(duration||1)*280:280;
+    let has=false;
+    for(let j=i;j<Math.min(dx.rows.length,i+group);j++)if(Signals.faults(dx.rows[j],dx.limits).length){has=true;break}
+    if(has)intervals+='<rect x="'+Math.min(279,x)+'" width="'+Math.max(1,end-x)+'" height="48" fill="#ec6843" opacity=".24"/>';
+    if(item.rpm==null){pen=false;continue}
+    const y=43-37*item.rpm/max;
+    path+=(pen?' L':' M')+x+' '+y+' H'+end;pen=true;
+  }
+  svg.innerHTML=intervals+'<path fill="none" stroke="#bad5f6" stroke-width="1.5" d="'+path+'"/><line id="dxCursor" x1="0" x2="0" y1="0" y2="48" stroke="white" stroke-width="2"/>';
+}
+function dxSeekTo(ms,reposition=true){
+  const rows=dx.rows,first=rows[0].time_ms,duration=rows.at(-1).time_ms-first;
+  dx.time=clamp(ms,0,duration);
+  const i=Signals.indexAt(rows,first+dx.time),f=rows[i],changed=i!==dx.idx;
+  dx.idx=i;dx.frame=f;dx.ended=dx.time>=duration&&duration>0;
+  if(reposition){
+    const total=.84+dx.integral[i]+(dx.time-(f.time_ms-first))*.001*(f.rpm??0)*dxRate;
+    rounds=Math.floor(total/(4*PI));angle=total%(4*PI);
+  }
+  if(changed)dxPaint();else dxPosition();
+  syncCycle();if(!running)draw()
+}
+function dxLoad(rows,name){
+  stop();dxDisconnect();dx.stale=false;dx.source='record';dx.rows=rows;dx.name=name;dx.idx=-1;
+  dx.integral=[0];for(let i=1;i<rows.length;i++){
+    dx.integral.push(dx.integral[i-1]+(rows[i].time_ms-rows[i-1].time_ms)*.001*(rows[i-1].rpm??0)*dxRate);
+  }
+  $('dxSeek').max=rows.at(-1).time_ms-rows[0].time_ms;
+  $('dxError').hidden=true;dxGraph();dxSeekTo(0);
+}
+function dxAdvance(dt){
+  if(dxCurrent()&&dxRecording()&&dx.rows.length>1){
+    dxSeekTo(dx.time+dt*speed*1000);
+    if(dx.ended)stop();
+    return;
+  }
+  const rpm=dxCurrent()?dx.frame.rpm:850;
+  let v=(rpm??0)*dxRate;
+  if(dxCurrent()&&dx.source==='manual'&&rpm>0){
+    // Teaching-only torque ripple. A measured rpm signal is never modulated.
+    if(dxMissed(phaseOffset.findIndex((_,i)=>phaseOf(i)===2)))v*=1-.28*Math.sin(angle%PI);
+  }
+  angle+=dt*speed*v;
+  if(angle>=4*PI){angle-=4*PI;rounds++}
+  syncCycle()
+}
+function dxDisconnect(){clearTimeout(dx.expires);dx.liveLast=-1}
+function dxPush(raw){
+  const frame=Signals.sample(raw,dx.source==='live'?dx.liveLast:-1);
+  const reconnect=dx.stale||dx.source!=='live';
+  dxDisconnect();dx.liveLast=frame.time_ms;dx.source='live';dx.frame=frame;dx.stale=false;dx.ended=false;
+  dx.expires=setTimeout(()=>{
+    dx.stale=true;dx.frame={};if(dxCurrent())stop();dxPaint()
+  },3000);
+  if(reconnect&&dxCurrent()&&!running&&!reduceMotion)startMotion();
+  dxPaint()
+}
+function dxSetup(){
+  const tools=$('dxFields');
+  for(const [k,[label,u,min,max,step,,manualMax]] of Object.entries(Signals.fields)){
+    const lo=k==='coolant_c'?-30:0;
+    tools.insertAdjacentHTML('beforeend','<div class="dx-field" id="field_'+k+'"><div class="row"><label for="set_'+k+'">'+label+'</label><output id="read_'+k+'"></output></div><input id="set_'+k+'" type="range" min="'+lo+'" max="'+manualMax+'" step="'+step+'"></div>');
+    $('set_'+k).oninput=e=>{dx.manual[k]=+e.target.value;dx.frame=dx.manual;dxPaint()};
+    const sign=['rpm','coolant_c'].includes(k)?'макс.':'мин.';
+    $('dxLimits').insertAdjacentHTML('beforeend','<label class="row">'+label+' · '+sign+' '+u+'<input type="number" min="'+min+'" max="'+max+'" step="any" required id="limit_'+k+'" value="'+dx.limits[k]+'"></label>');
+  }
+  Signals.flags.forEach((k,i)=>{
+    const b=document.createElement('button');b.id='mis_'+i;
+    b.onclick=()=>{dx.manual[k]=1-dx.manual[k];dx.frame=dx.manual;dxPaint()};$('dxCylinder').append(b)
+  });
+  $('dxManual').onclick=dxTabManual;
+  $('dxRecord').onclick=()=>{
+    if(dx.source==='record')return;
+    stop();dxDisconnect();dx.source='record';dx.stale=false;
+    if(dx.rows.length){dx.idx=-1;dxSeekTo(dx.time)}else{dx.frame={};dxPaint()}
+  };
+  $('dxReset').onclick=()=>{
+    dx.manual=Signals.normal();dx.limits={...Signals.defaults};
+    for(const k in dx.limits)$('limit_'+k).value=dx.limits[k];
+    $('dxLimitsError').textContent='';dx.rows=[];dx.idx=-1;dx.time=0;dx.name='';dxTabManual()
+  };
+  $('dxApply').onclick=()=>{
+    const limits={};
+    for(const k in dx.limits){
+      const n=$('limit_'+k);
+      if(!n.reportValidity())return;
+      limits[k]=n.valueAsNumber
+    }
+    dx.limits=limits;dxGraph();dxPaint();$('dxProfile').open=false;$('side').scrollTop=0
+  };
+  all('[data-case]').forEach(b=>b.onclick=()=>{
+    dx.manual=Signals.normal();
+    Object.assign(dx.manual,{heat:{coolant_c:116},oil:{oil_bar:.3},miss:{misfire_3:1}}[b.dataset.case]);
+    dxTabManual();if(!running&&!reduceMotion)startMotion();
+    if(b.dataset.case==='miss'){tracked=2;syncMonitor();syncCycle()}
+  });
+  $('dxExample').onclick=()=>{dxLoad(Signals.demo(),'Демозапись');if(!reduceMotion)startMotion()};
+  $('dxLoad').onclick=()=>$('dxFile').click();
+  $('dxFile').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    e.target.value='';
+    try{
+      if(file.size>8*1024*1024)throw Error('Файл больше 8 МБ.');
+      const rows=Signals.parse(await file.text());
+      if(dx.source==='record')dxLoad(rows,file.name)
+    }catch(err){$('dxError').hidden=false;$('dxError').textContent='Запись не загружена. '+err.message}
+  };
+  $('dxPlay').onclick=()=>$('play').click();
+  $('dxSeek').oninput=e=>{stop();dxSeekTo(+e.target.value)};
+  for(const [id,delta] of [['dxPrev',-1],['dxNext',1]]){
+    $(id).onclick=()=>{stop();dxSeekTo(dx.rows[dx.idx+delta].time_ms-dx.rows[0].time_ms)}
+  }
+  $('dxSave').onclick=()=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(Signals.demo(),null,2)],{type:'application/json'}));a.download='TAKT-demo.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+  };
+  $('diagnosticTab').onclick=$('dxBadge').onclick=dxOpen;
+  window.TaktTelemetry=Object.freeze({push:dxPush,disconnect:dxTabManual,load:rows=>dxLoad(Signals.parse(JSON.stringify(rows)),'Запись адаптера')});
+  dx.frame=dx.manual;dxPaint()
 }
 
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches,strokes=['Впуск','Сжатие','Рабочий ход','Выпуск'],colors=['#55b8fc','#aa94eb','#ff8840','#98a8ba'],phaseOffset=[0,1,3,2];
@@ -1104,6 +1558,7 @@ function applyFinish(m,pick){
  const id=m.userData.id,base=m.userData.base,idx=materials.indexOf(base),lit=!iso&&pick===id;
  let shell=mode===3&&!iso&&!rotorParts.has(id)&&m.parent!==rotor&&m.parent!==impeller;
  m.visible=true;
+ if(!lit&&diagnosticPart(m)){m.material=dxHeat[idx];return}
  if(!shell||lit||opacity>.995){m.material=lit?highlight[idx]:base;return}
  if(opacity<.001){m.visible=false;return}
  const weight=({cover:1.12,cam:1,head:.57,gasket:.64,liner:.46,guide:.64,bearing:.72,block:.45,pan:1.22,intake:.59,exhaust:.68,alternator:.62,pump:.69,coil:.94,cap:1.48,stick:1.35,filter:1.18})[id]||.79;
@@ -1145,8 +1600,8 @@ function setupSimulation(){
  }
  $('opacity').oninput=()=>{opacity=1-Number($('opacity').value)/100;$('opacityValue').value=$('opacity').value+'%';mark()};
  for(let id of ['oil','coolant','gases'])$(id).onchange=()=>{notes();draw()};
- $('monitorTab').onclick=()=>{monitorMode=true;closePart();syncMonitor()};
- $('partsTab').onclick=()=>{monitorMode=false;closePart();syncMonitor()};
+ $('monitorTab').onclick=()=>{dx.tab=false;monitorMode=true;closePart();syncMonitor()};
+ $('partsTab').onclick=()=>{dx.tab=false;monitorMode=false;closePart();syncMonitor()};
 }
 function stream(type,index,color,pts){
  let curve=new T.CatmullRomCurve3(pts.map(p=>new V(...p)));let points=curve.getSpacedPoints(192);
@@ -1156,12 +1611,12 @@ function stream(type,index,color,pts){
 function notes(){
  let a=[];if($('oil').checked)a.push('Золотистый путь показывает подачу масла от поддона через фильтр к валам и его возврат.');if($('coolant').checked)a.push('Бирюзовый путь идёт от помпы через блок и головку к выходу в радиатор.');$('flowsNote').textContent=a.length?a.join(' ')+' Каналы показаны условно.':'Выберите цилиндр на схеме, чтобы проследить за его тактами.'
 }
-function follow(i){$('side').dispatchEvent(new Event('show-panel'));tracked=i;$('side').scrollTop=0;shown=-1;shownState='';if(selected)closePart();monitorMode=true;syncMonitor();syncCycle();draw()}
+function follow(i){dx.tab=false;$('side').dispatchEvent(new Event('show-panel'));tracked=i;$('side').scrollTop=0;shown=-1;shownState='';if(selected)closePart();monitorMode=true;syncMonitor();syncCycle();draw()}
 function syncMonitor(){
  let sim=mode===3&&!iso;$('simTitle').hidden=$('pistonTags').hidden=!sim;$('side').classList.toggle('simulation',mode===3);$('simTabs').hidden=mode!==3;
  $('monitor').hidden=mode!==3||!monitorMode||!!selected;$('catalog').hidden=!!selected||!$('monitor').hidden;
  $('monitorTab').classList.toggle('active',monitorMode);$('partsTab').classList.toggle('active',!monitorMode);
- $('phase').querySelector('small').textContent=(sim?tracked+1:1)+'-й цилиндр';shown=-1;shownState='';
+ $('phase').querySelector('small').textContent=(sim?tracked+1:1)+'-й цилиндр';shown=-1;shownState='';dxDisplay();
 }
 function animateSim(){
  let active=mode===3&&!iso;simFX.visible=active;if(!active)return;
@@ -1174,7 +1629,7 @@ function animateSim(){
    let msg='Цилиндр '+(i+1)+' · '+strokes[j];b.title=msg;b.setAttribute('aria-label',msg);b.setAttribute('aria-pressed',i===tracked);cylLabels[i].setAttribute('aria-pressed',i===tracked);cylLabels[i].style.backgroundColor='#121921e8';cylLabels[i].style.borderColor=colors[j];cylLabels[i].style.color=colors[j];g.setAttribute('fill',colors[j]);
   }
   $('follow').textContent='Цилиндр '+(tracked+1);let j=phaseOf(tracked);
-  $('strokeName').textContent=strokes[j];$('strokeName').style.setProperty('--stroke',colors[j]);$('explainText').textContent=$('lesson').querySelector('p').textContent;
+  $('strokeName').textContent=strokes[j];$('strokeName').style.setProperty('--stroke',colors[j]);$('explainText').textContent=dxMissed(tracked)&&j===2?'Сигнал пропуска. В этом цилиндре смесь не даёт нормального рабочего хода. Поршень продолжает двигаться вместе с коленвалом.':$('lesson').querySelector('p').textContent;
   $('valveState').innerHTML='<div><span>Впуск</span><b id="vIn"></b></div><div><span>Выпуск</span><b id="vOut"></b></div><span id="overlap"></span>';
  }
  let inlet=liftAt(angle,-1,tracked)*unit,outlet=liftAt(angle,1,tracked)*unit;
@@ -1183,11 +1638,12 @@ function animateSim(){
  $('simAngle').textContent=deg+'° / 720°';$('crankAngle').textContent=deg+'°';$('camAngle').textContent=Math.floor(deg/2)+'°';
  for(let [i,{gas,flash,glow}] of chambers.entries()){
  let j=phaseOf(i),f=angle/PI%1,base=pistons[i][0].position.y+.378,h=Math.max(.04,1.495-base);
- gas.visible=glow.visible=doGas;gas.position.set(xs[i],base+h/2,0);gas.scale.y=h;
+ const missed=dxMissed(i);gas.visible=doGas&&dx.frame.rpm>0;glow.visible=gas.visible||missed;gas.position.set(xs[i],base+h/2,0);gas.scale.y=h;
  let uniforms=gas.material.uniforms;uniforms.gas.value.set(colors[j]);uniforms.density.value=[.56,.52+.29*f,.82-.26*f,.54][j];uniforms.heat.value=j===2?Math.pow(1-f,2):0;
  let spark=j===1&&f>.94444?(f-.94444)/.05556:j===2&&f<.145?1-f/.145:0;
- flash.visible=doGas&&spark>.001;flash.material.opacity=spark;flash.scale.set(.45*spark,.056+spark*.05,.45*spark);
- glow.position.set(xs[i],base+.008,0);glow.material.color.set(colors[j]);
+ if(missed&&j===2){uniforms.heat.value=0;uniforms.gas.value.set(0x657486);uniforms.density.value=.27}
+ flash.visible=gas.visible&&!missed&&spark>.001;flash.material.opacity=spark;flash.scale.set(.45*spark,.056+spark*.05,.45*spark);
+ glow.position.set(xs[i],base+.008,0);glow.material.color.set(missed?0xff4825:colors[j]);glow.scale.setScalar(missed?1.13:1);
  let p=tempV.set(xs[i],pistons[i][0].position.y+.018,0).project(camera),u=(p.x+1)*width*.5,v=(1-p.y)*height*.5,tag=cylLabels[i];
  tag.hidden=mask||Math.abs(C(yaw))<.26||v<65||v>height-116||u<10||u>width-10;
  tag.style.transform='translate('+u.toFixed(1)+'px,'+v.toFixed(1)+'px) translate(-50%,-50%)';
@@ -1195,8 +1651,12 @@ function animateSim(){
  }
  let count=0;
  for(let {type,index,color,points,line} of flows){
-  const liquid=index<0,side=type==='intake'?-1:1,now=liquid?$(type).checked:doGas&&liftAt(angle,side,index)>.0001;
-  line.visible=now;if(!now)continue;
+  const liquid=index<0,side=type==='intake'?-1:1;
+  const issue=liquid&&dxFault(type==='oil'?'oil_bar':'coolant_c');
+  const now=liquid?($(type).checked||issue):doGas&&dx.frame.rpm>0&&liftAt(angle,side,index)>.0001;
+  if(liquid){line.material.color.set(issue?dxColors[type]:color);line.material.opacity=issue?.9:.38}
+  if(issue)color=dxColors[type];
+  line.visible=now;if(!now||dx.frame.rpm==null||dx.frame.rpm===0||type==='oil'&&dx.frame.oil_bar===0)continue;
   const event=timing[side>0?1:0],t=liquid?a/(4*PI):((angle/radians+180*crankAngles[index]-event.start+720)%720)/(event.end-event.start),number=liquid?(points[0].y===-.4?5:31):14;
   pc.set(color);for(let i=0;i<number;i++){
    let f=liquid?(t+i/number)%1:t*1.8-i*.073;if(f<0||f>=1)continue;
