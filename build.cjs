@@ -29,7 +29,9 @@ function build() {
   const page = read("src/index.html")
     .replace("<!--DIAGNOSTICS-->", () => read("src/diagnostics.html"))
     .replace("/*CSS*/", () =>
-      ["style", "diagnostics"].map((n) => read("src/" + n + ".css")).join("\n"),
+      ["style", "diagnostics", "studio"]
+        .map((n) => read("src/" + n + ".css"))
+        .join("\n"),
     )
     .replace("/*APP*/", () => script.replace(/<\/script/gi, "<\\/script"));
   const out = path.join(__dirname, "docs");

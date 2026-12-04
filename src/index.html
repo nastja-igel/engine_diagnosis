@@ -3,10 +3,10 @@
 <title>ТАКТ — 3D-атлас двигателя</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%230c0e10%22%2F%3E%3Cpath%20fill%3D%22%23edf3fb%22%20fill-rule%3D%22evenodd%22%20d%3D%22M3%204h26v4H3zm0%206h26l-3%204h-7v4a6%206%200%201%201-6%200v-4H6zm13%2010a3%203%200%201%200%200%206%203%203%200%201%200%200-6Z%22%2F%3E%3C%2Fsvg%3E"><meta name="description" content="Изучите устройство рядного четырёхцилиндрового двигателя в браузере. Вращайте модель, разбирайте её по узлам и наблюдайте четыре такта.">
 <style>/*CSS*/</style></head>
 <body>
-<header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="124" height="36" viewBox="0 0 124 36" role="img" aria-label="ТАКТ"><title>ТАКТ</title><path fill="#eef3f9" d="M2 5 4.5 2.5h27L34 5v1.5H2z"/><path fill="#a7bbd1" d="M2 8h32v2H2z"/><path fill="#dfe9f4" fill-rule="evenodd" d="M2 11.5h32L30.5 15h-7.8L21 17.1v5.4a6.1 6.1 0 1 1-6 0v-5.4L13.3 15H5.5zM18 24.8a3.02 3.02 0 1 0 0 6.04 3.02 3.02 0 1 0 0-6.04Z"/><path d="M18 15.5v5.7" stroke="#63788e" stroke-width="1.4" stroke-linecap="round"/><path fill="#edf2f8" fill-rule="evenodd" d="M44 10h16.4v3.5h-6.2V26h-4V13.5H44zM63.2 26l6.5-16h4.9l6.5 16h-4.2l-1.4-3.65h-6.9L67.3 26zm6.6-6.85h4.55l-2.27-5.97zM85 10h4v6.2h2.85L97.4 10h4.85l-7 7.72L102.62 26h-5.09l-5.76-6.34H89V26h-4zm21.15 0h16.4v3.5h-6.2V26h-4V13.5h-6.2z"/></svg></div>
-<div class="subbrand">3D-атлас двигателя</div><div class="spacer"></div>
+<header><div class="identity"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="124" height="36" viewBox="0 0 124 36" role="img" aria-label="ТАКТ"><title>ТАКТ</title><path fill="#eef3f9" d="M2 5 4.5 2.5h27L34 5v1.5H2z"/><path fill="#a7bbd1" d="M2 8h32v2H2z"/><path fill="#dfe9f4" fill-rule="evenodd" d="M2 11.5h32L30.5 15h-7.8L21 17.1v5.4a6.1 6.1 0 1 1-6 0v-5.4L13.3 15H5.5zM18 24.8a3.02 3.02 0 1 0 0 6.04 3.02 3.02 0 1 0 0-6.04Z"/><path d="M18 15.5v5.7" stroke="#63788e" stroke-width="1.4" stroke-linecap="round"/><path fill="#edf2f8" fill-rule="evenodd" d="M44 10h16.4v3.5h-6.2V26h-4V13.5H44zM63.2 26l6.5-16h4.9l6.5 16h-4.2l-1.4-3.65h-6.9L67.3 26zm6.6-6.85h4.55l-2.27-5.97zM85 10h4v6.2h2.85L97.4 10h4.85l-7 7.72L102.62 26h-5.09l-5.76-6.34H89V26h-4zm21.15 0h16.4v3.5h-6.2V26h-4V13.5h-6.2z"/></svg></div>
+<div class="subbrand">3D-атлас двигателя</div></div><div class="spacer"></div><div class="actions">
 <button id="panelBt" title="Скрыть панель" aria-label="Скрыть панель"><i data-i="PanelRightClose"></i><span>Скрыть панель</span></button><button id="help" class="help" aria-label="Как управлять"><i data-i="CircleHelp"></i><span>Как управлять</span></button><div class="vline"></div><button id="full" class="square" title="На весь экран" aria-label="На весь экран"><i data-i="Maximize"></i></button>
-</header>
+</div></header>
 <main><section id="stage" aria-label="Трёхмерная модель двигателя">
 <div id="heading"><div class="kicker"><b></b>Бензиновый двигатель</div><h1>Рядная четвёрка</h1><div class="spec">4 цилиндра <em></em> 16 клапанов <em></em> DOHC</div></div>
 <canvas id="view" tabindex="0" aria-label="Двигатель. Вращайте мышью или стрелками, меняйте масштаб клавишами плюс и минус."></canvas>
@@ -28,8 +28,13 @@
 <button data-mode="2" aria-pressed="false"><i data-i="ScanLine"></i>Внутри</button>
 </div></div>
 </section>
+<div class="inspector">
+<nav id="simTabs" aria-label="Разделы двигателя" hidden>
+<button id="monitorTab"><i data-i="Activity"></i>Симуляция</button>
+<button id="diagnosticTab"><i data-i="Gauge"></i>Диагностика</button>
+<button id="partsTab"><i data-i="Boxes"></i>Детали</button>
+</nav>
 <aside id="side"><div class="handle"></div>
-<nav id="simTabs" hidden><button id="monitorTab">Симуляция</button><button id="diagnosticTab">Диагностика</button><button id="partsTab">Детали</button></nav>
 <!--DIAGNOSTICS-->
 <div id="monitor" hidden>
 <div class="row"><h2>Четыре такта</h2><span id="simAngle"></span></div>
@@ -46,7 +51,7 @@
 <div id="catalog"><div class="pad"><div class="row"><h2>Детали двигателя</h2><span id="count"></span></div>
 <div class="find"><i data-i="Search"></i><input id="search" type="search" placeholder="Найти деталь" aria-label="Найти деталь" autocomplete="off"><button id="clear" aria-label="Очистить поиск" hidden><i data-i="X"></i></button></div></div>
 <div id="list"></div></div>
-<div id="detail" hidden></div></aside></main>
+<div id="detail" hidden></div></aside></div></main>
 <dialog id="guide"><div class="row"><h2>Как управлять</h2><button class="square" aria-label="Закрыть" id="close"><i data-i="X"></i></button></div>
 <div class="hint"><i data-i="Orbit"></i><p><b>Вращайте модель</b>Потяните мышью или пальцем. Колесо мыши и жест двумя пальцами меняют масштаб. Клавиша H скрывает или возвращает боковую панель. Правой кнопкой мыши можно сдвинуть модель.</p></div>
 <div class="hint"><i data-i="MousePointer2"></i><p><b>Изучайте детали</b>Наведите курсор для подсказки. Нажмите на деталь или её название в списке, чтобы прочитать описание и рассмотреть её отдельно.</p></div>

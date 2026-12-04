@@ -116,12 +116,493 @@ h2,#monitor h2,.partTitle,#guide h2{font-size:1.025rem;font-weight:700;letter-sp
 @media(max-width:555px){#simTitle .spec{display:none}#dxBadge{top:8px;right:10px;max-width:45%;font-size:.75rem;padding:3px 5px}#simTabs{justify-content:space-between;gap:5px}#simTitle h1{font-size:.86rem}}
 @media(max-width:350px){#dxPresets button{font-size:.74rem}#simTabs button{font-size:.71rem}}
 @media(max-height:530px) and (orientation:landscape){#dxBadge{font-size:.69rem;top:3px;right:4px;max-width:47%}#simTabs{gap:4px;justify-content:space-between}#simTabs button{font-size:.72rem}}
+
+/* Floating controls share one quiet glass finish. Only the inspector scrolls. */
+:root {
+  --edge: clamp(14px, 1.35vw, 26px);
+  --bar: 84px;
+  --pane: clamp(330px, 23vw, 398px);
+  --rail: 102px;
+  --glass:
+    linear-gradient(
+      128deg,
+      rgba(106, 130, 157, 0.13),
+      rgba(95, 114, 135, 0.045) 45%,
+      rgba(139, 161, 180, 0.085)
+    ),
+    rgba(13, 17, 22, 0.77);
+  --rim: 1px solid rgba(186, 211, 239, 0.16);
+  --lift: inset 0 1px 0 #ffffff0a, 0 9px 30px #0002;
+}
+body {
+  background:
+    radial-gradient(ellipse at 94% 20%, #243140a6, transparent 35%),
+    radial-gradient(ellipse at 7% 2%, #1a242ea1, transparent 25%),
+    radial-gradient(ellipse at 43% 52%, #161b20, transparent 59%), #0b0d0f;
+}
+header {
+  border: 0;
+  background: none;
+  padding: 0 var(--edge);
+  gap: 10px;
+}
+.identity,
+.actions {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 16px;
+}
+.identity {
+  padding: 0 18px 0 14px;
+}
+.identity .brand svg {
+  width: 105px;
+}
+.identity .subbrand {
+  height: 18px;
+  padding-left: 16px;
+  color: #b2becc;
+}
+.actions {
+  gap: 4px;
+  padding: 5px;
+}
+.actions .vline {
+  height: 17px;
+  margin: 0 4px;
+}
+.actions #panelBt,
+.actions .help,
+.actions .square {
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+}
+.actions :is(#panelBt, .help, .square):hover {
+  background: #cedffe14;
+}
+.actions .help {
+  padding: 0 10px;
+}
+.identity,
+.actions,
+#side,
+#simTabs,
+#dxBadge,
+#heading,
+#simTitle,
+#zoom,
+#cycle,
+#spread,
+.modes,
+#leave {
+  background: var(--glass);
+  border: var(--rim);
+  border-radius: 16px;
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: blur(15px) saturate(118%);
+  backdrop-filter: blur(15px) saturate(118%);
+}
+#stage,
+#stage:after {
+  background: transparent;
+}
+#heading,
+#simTitle {
+  top: 0;
+  left: var(--edge);
+  padding: 13px 17px;
+  z-index: 1;
+}
+#simTitle .spec,
+#heading .spec {
+  color: #b1bdca;
+}
+#heading h1,
+#simTitle h1 {
+  margin: 4px 0;
+}
+#dxBadge {
+  top: 0;
+  right: var(--edge);
+  border-radius: 24px;
+  padding: 9px 14px;
+  gap: 10px;
+  line-height: 1.25;
+}
+#dxBadge:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: 0 0 9px currentColor;
+}
+#dxBadge[data-state="ok"]:before {
+  color: #8ed7bc;
+}
+#dxBadge[data-state="bad"] {
+  border-radius: 15px;
+  border-color: #d58b6c45;
+}
+#dxBadge:hover {
+  border-color: #b5d8ff65;
+}
+#zoom,
+#cycle,
+#spread,
+.modes,
+#leave {
+  border-radius: 14px;
+}
+.modes button,
+.modes button[aria-pressed="true"] {
+  border-radius: 9px;
+}
+#controls,
+#zoom {
+  bottom: var(--edge);
+}
+main {
+  grid-template-columns: minmax(0, 1fr) calc(var(--pane) + var(--edge));
+}
+body.wide .inspector {
+  display: none;
+}
+.inspector {
+  margin: 0 var(--edge) var(--edge) 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  gap: 10px;
+  z-index: 3;
+}
+#side {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 19px;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#side.simulation #catalog {
+  height: 100%;
+}
+#side .handle {
+  display: none;
+}
+#simTabs {
+  margin: 0;
+  padding: 5px;
+  display: flex;
+  gap: 4px;
+  flex: none;
+  justify-content: space-between;
+}
+#simTabs button {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 37px;
+  border-radius: 11px;
+  letter-spacing: 0;
+  font-size: 0.81rem;
+  text-transform: none;
+  gap: 7px;
+  color: #9baaba;
+  font-weight: 500;
+  transition:
+    background-color 0.16s,
+    color 0.16s;
+}
+#simTabs button i svg {
+  width: 18px;
+  height: 18px;
+}
+#simTabs button:hover {
+  background: #d9e9ff0c;
+  color: #f3f7ff;
+}
+#simTabs button.active {
+  color: #f3f8ff;
+  background: linear-gradient(130deg, #c5dfff24, #8aafda15), #27354487;
+  box-shadow:
+    inset 0 0 0 1px #c8e4ff30,
+    inset 0 1px 0 #d2eaff1f,
+    0 2px 6px #050b1224;
+}
+#simTabs .active i {
+  color: #c2e1ff;
+}
+#side .find,
+#options,
+#transmission,
+#explain {
+  border-color: #c0dbff1c;
+}
+#side .dx-switch {
+  border-radius: 12px;
+  background: #060b107a;
+  border-color: #abcced21;
+  padding: 4px;
+}
+#side .dx-switch button,
+#dxPresets button,
+#dxCylinder button,
+.dx-tools button,
+.dx-transport button,
+#dxApply {
+  border-radius: 8px;
+}
+#side .dx-switch [aria-pressed="true"] {
+  background: #b3d6ff23;
+  box-shadow: inset 0 1px 0 #ffffff17;
+}
+#dxPresets button,
+#dxCylinder button:not([aria-pressed="true"]),
+.dx-tools button,
+.dx-transport button {
+  border-color: #bedfff29;
+  background: #b2ceee06;
+}
+#dxPresets button:hover,
+#dxCylinder button:not(:disabled):hover,
+.dx-tools button:hover,
+.dx-transport button:not(:disabled):hover {
+  background: #c0dfff13;
+  border-color: #c0dfff4a;
+}
+#diagnostics .dx-field,
+#dxMiss {
+  border-color: #c4ddf51b;
+}
+#diagnostics .dx-field output {
+  font-variant-numeric: tabular-nums;
+}
+#dxAlerts .dx-alert {
+  border-radius: 12px;
+}
+@media (min-width: 1121px) {
+  main:has(#simTabs:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) calc(
+        var(--pane) + var(--edge) + var(--rail) + 12px
+      );
+  }
+  body.wide main:has(#simTabs:not([hidden])) {
+    grid-template-columns: 100%;
+  }
+  .inspector {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  #side {
+    height: 100%;
+    min-width: 0;
+  }
+  #simTabs {
+    width: var(--rail);
+    flex-direction: column;
+    padding: 6px;
+    gap: 5px;
+    border-radius: 18px;
+  }
+  #simTabs button {
+    width: 100%;
+    height: 72px;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.77rem;
+  }
+  #simTabs button i svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.6;
+  }
+}
+@media (max-width: 1120px) {
+  :root {
+    --bar: 72px;
+    --pane: 320px;
+    --edge: 13px;
+  }
+  #simTabs button i {
+    display: none;
+  }
+  #heading,
+  #simTitle {
+    padding: 9px 12px;
+  }
+  #dxBadge,
+  #dxBadge[data-state="bad"] {
+    top: 0;
+    right: 12px;
+  }
+  #zoom,
+  #stage.advanced #zoom {
+    bottom: 150px;
+  }
+}
+@media (max-width: 800px) {
+  :root {
+    --bar: 62px;
+    --edge: 10px;
+  }
+  .identity,
+  .actions {
+    min-height: 39px;
+    border-radius: 13px;
+    padding: 3px 5px;
+    gap: 2px;
+  }
+  .identity {
+    padding: 0 11px;
+  }
+  .identity .brand svg {
+    width: 91px;
+  }
+  .actions #panelBt,
+  .actions .help,
+  .actions .square {
+    width: 34px;
+    height: 31px;
+    padding: 0;
+  }
+  .actions #panelBt span,
+  .actions .vline {
+    display: none;
+  }
+  main {
+    grid-template-columns: 100%;
+    grid-template-rows: 62% 38%;
+  }
+  .inspector {
+    margin: 0 var(--edge) var(--edge);
+    gap: 6px;
+  }
+  #side {
+    border-radius: 15px;
+  }
+  #simTabs {
+    padding: 4px;
+    border-radius: 14px;
+  }
+  #simTabs button {
+    font-size: 0.86rem;
+    height: 32px;
+    border-radius: 10px;
+  }
+  #simTabs button i {
+    display: flex;
+  }
+  #simTabs button i svg {
+    width: 16px;
+    height: 16px;
+  }
+  #simTitle,
+  #heading {
+    padding: 6px 10px;
+    border-radius: 12px;
+  }
+  #dxBadge {
+    padding: 7px 10px;
+    font-size: 0.75rem;
+    gap: 7px;
+  }
+  #stage.advanced #zoom {
+    bottom: 138px;
+  }
+  #zoom {
+    bottom: 75px;
+  }
+  #side.simulation #catalog {
+    height: auto;
+  }
+}
+@media (max-width: 520px) {
+  #simTabs button {
+    font-size: 0.79rem;
+    gap: 5px;
+  }
+  #simTitle,
+  #heading {
+    padding: 6px 8px;
+  }
+  #simTitle h1 {
+    font-size: 0.83rem;
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+  #dxBadge,
+  #dxBadge[data-state="bad"] {
+    font-size: 0.68rem;
+    line-height: 1.2;
+    right: 9px;
+    padding: 5px 7px;
+    max-width: 46%;
+  }
+  #dxBadge[data-state="bad"]:before {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  #simTabs button i {
+    display: none;
+  }
+  #dxBadge:before {
+    display: none;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  :root {
+    --bar: 48px;
+    --edge: 7px;
+    --pane: 286px;
+  }
+  main {
+    grid-template-columns: minmax(0, 1fr) calc(var(--pane) + var(--edge));
+    grid-template-rows: 100%;
+  }
+  .inspector {
+    margin: 0 var(--edge) var(--edge) 0;
+    gap: 5px;
+  }
+  #simTabs button i {
+    display: none;
+  }
+  #simTabs button {
+    font-size: 0.74rem;
+    height: 27px;
+  }
+  .identity,
+  .actions {
+    min-height: 34px;
+    padding: 2px 6px;
+  }
+  #stage.advanced #zoom {
+    bottom: 111px;
+  }
+  #dxBadge,
+  #simTitle,
+  #heading {
+    padding: 4px 7px;
+  }
+}
+@supports not (backdrop-filter: blur(2px)) {
+  :root {
+    --glass: linear-gradient(130deg, #202932, #13191f);
+  }
+}
 </style></head>
 <body>
-<header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="124" height="36" viewBox="0 0 124 36" role="img" aria-label="ТАКТ"><title>ТАКТ</title><path fill="#eef3f9" d="M2 5 4.5 2.5h27L34 5v1.5H2z"/><path fill="#a7bbd1" d="M2 8h32v2H2z"/><path fill="#dfe9f4" fill-rule="evenodd" d="M2 11.5h32L30.5 15h-7.8L21 17.1v5.4a6.1 6.1 0 1 1-6 0v-5.4L13.3 15H5.5zM18 24.8a3.02 3.02 0 1 0 0 6.04 3.02 3.02 0 1 0 0-6.04Z"/><path d="M18 15.5v5.7" stroke="#63788e" stroke-width="1.4" stroke-linecap="round"/><path fill="#edf2f8" fill-rule="evenodd" d="M44 10h16.4v3.5h-6.2V26h-4V13.5H44zM63.2 26l6.5-16h4.9l6.5 16h-4.2l-1.4-3.65h-6.9L67.3 26zm6.6-6.85h4.55l-2.27-5.97zM85 10h4v6.2h2.85L97.4 10h4.85l-7 7.72L102.62 26h-5.09l-5.76-6.34H89V26h-4zm21.15 0h16.4v3.5h-6.2V26h-4V13.5h-6.2z"/></svg></div>
-<div class="subbrand">3D-атлас двигателя</div><div class="spacer"></div>
+<header><div class="identity"><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="124" height="36" viewBox="0 0 124 36" role="img" aria-label="ТАКТ"><title>ТАКТ</title><path fill="#eef3f9" d="M2 5 4.5 2.5h27L34 5v1.5H2z"/><path fill="#a7bbd1" d="M2 8h32v2H2z"/><path fill="#dfe9f4" fill-rule="evenodd" d="M2 11.5h32L30.5 15h-7.8L21 17.1v5.4a6.1 6.1 0 1 1-6 0v-5.4L13.3 15H5.5zM18 24.8a3.02 3.02 0 1 0 0 6.04 3.02 3.02 0 1 0 0-6.04Z"/><path d="M18 15.5v5.7" stroke="#63788e" stroke-width="1.4" stroke-linecap="round"/><path fill="#edf2f8" fill-rule="evenodd" d="M44 10h16.4v3.5h-6.2V26h-4V13.5H44zM63.2 26l6.5-16h4.9l6.5 16h-4.2l-1.4-3.65h-6.9L67.3 26zm6.6-6.85h4.55l-2.27-5.97zM85 10h4v6.2h2.85L97.4 10h4.85l-7 7.72L102.62 26h-5.09l-5.76-6.34H89V26h-4zm21.15 0h16.4v3.5h-6.2V26h-4V13.5h-6.2z"/></svg></div>
+<div class="subbrand">3D-атлас двигателя</div></div><div class="spacer"></div><div class="actions">
 <button id="panelBt" title="Скрыть панель" aria-label="Скрыть панель"><i data-i="PanelRightClose"></i><span>Скрыть панель</span></button><button id="help" class="help" aria-label="Как управлять"><i data-i="CircleHelp"></i><span>Как управлять</span></button><div class="vline"></div><button id="full" class="square" title="На весь экран" aria-label="На весь экран"><i data-i="Maximize"></i></button>
-</header>
+</div></header>
 <main><section id="stage" aria-label="Трёхмерная модель двигателя">
 <div id="heading"><div class="kicker"><b></b>Бензиновый двигатель</div><h1>Рядная четвёрка</h1><div class="spec">4 цилиндра <em></em> 16 клапанов <em></em> DOHC</div></div>
 <canvas id="view" tabindex="0" aria-label="Двигатель. Вращайте мышью или стрелками, меняйте масштаб клавишами плюс и минус."></canvas>
@@ -143,8 +624,13 @@ h2,#monitor h2,.partTitle,#guide h2{font-size:1.025rem;font-weight:700;letter-sp
 <button data-mode="2" aria-pressed="false"><i data-i="ScanLine"></i>Внутри</button>
 </div></div>
 </section>
+<div class="inspector">
+<nav id="simTabs" aria-label="Разделы двигателя" hidden>
+<button id="monitorTab"><i data-i="Activity"></i>Симуляция</button>
+<button id="diagnosticTab"><i data-i="Gauge"></i>Диагностика</button>
+<button id="partsTab"><i data-i="Boxes"></i>Детали</button>
+</nav>
 <aside id="side"><div class="handle"></div>
-<nav id="simTabs" hidden><button id="monitorTab">Симуляция</button><button id="diagnosticTab">Диагностика</button><button id="partsTab">Детали</button></nav>
 <div id="diagnostics" hidden>
   <div class="row dx-head"><h2>Показания</h2><button id="dxReset" title="Вернуть исходные параметры и учебные пороги">Сбросить</button></div>
   <div class="dx-switch" aria-label="Источник показаний">
@@ -204,7 +690,7 @@ h2,#monitor h2,.partTitle,#guide h2{font-size:1.025rem;font-weight:700;letter-sp
 <div id="catalog"><div class="pad"><div class="row"><h2>Детали двигателя</h2><span id="count"></span></div>
 <div class="find"><i data-i="Search"></i><input id="search" type="search" placeholder="Найти деталь" aria-label="Найти деталь" autocomplete="off"><button id="clear" aria-label="Очистить поиск" hidden><i data-i="X"></i></button></div></div>
 <div id="list"></div></div>
-<div id="detail" hidden></div></aside></main>
+<div id="detail" hidden></div></aside></div></main>
 <dialog id="guide"><div class="row"><h2>Как управлять</h2><button class="square" aria-label="Закрыть" id="close"><i data-i="X"></i></button></div>
 <div class="hint"><i data-i="Orbit"></i><p><b>Вращайте модель</b>Потяните мышью или пальцем. Колесо мыши и жест двумя пальцами меняют масштаб. Клавиша H скрывает или возвращает боковую панель. Правой кнопкой мыши можно сдвинуть модель.</p></div>
 <div class="hint"><i data-i="MousePointer2"></i><p><b>Изучайте детали</b>Наведите курсор для подсказки. Нажмите на деталь или её название в списке, чтобы прочитать описание и рассмотреть её отдельно.</p></div>
@@ -3283,6 +3769,8 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
       for (const id of ["monitorTab", "partsTab"])
         $(id).classList.remove("active");
     }
+    for (const tab of all("#simTabs button"))
+      tab.setAttribute("aria-pressed", String(tab.classList.contains("active")));
     $("dxBadge").hidden = !enabled;
   }
   function createDiagnostics({

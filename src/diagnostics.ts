@@ -36,6 +36,8 @@ function dxDisplay() {
     for (const id of ["monitorTab", "partsTab"])
       $(id).classList.remove("active");
   }
+  for (const tab of all("#simTabs button"))
+    tab.setAttribute("aria-pressed", String(tab.classList.contains("active")));
   $("dxBadge").hidden = !enabled;
 }
 function createDiagnostics({
