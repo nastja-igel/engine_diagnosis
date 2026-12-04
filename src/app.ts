@@ -2,6 +2,10 @@ import {
   ease,
   mix,
   fitAt,
+  focusAt,
+  focusTravel,
+  wholeEngine,
+  type Focus,
   housing,
   orbitAt,
   type Orbit,
@@ -30,7 +34,7 @@ import { createSimulation } from "./simulation";
 import { studioPanel } from "./inspector";
 import { createDiagnostics, dxDisplay } from "./diagnostics";
 import { dx, dxRecording } from "./telemetry";
-import { pose, move, pistons } from "./motor";
+import { pose, pistons } from "./motor";
 import { V, PI, S, C, root, items, byId, rays } from "./geometry";
 import type {
   Vector3,
@@ -83,7 +87,7 @@ const { dxSetup, dxPlayLabel, dxAdvance, dxSeekTo } = createDiagnostics({
 function paintParts() {
   const pick = hover || viewState.selected;
   const fade = modeFade ?? housing(viewState.mode, viewState.opacity);
-  for (const m of rays) applyFinish(m, pick, fade);
+  for (const m of rays) applyFinish(m, pick, fade, focus);
 }
 function mark() {
   paintParts();
@@ -94,9 +98,11 @@ function mark() {
 }
 function visible() {
   for (let g of items)
-    g.visible = viewState.iso
-      ? g.userData.id === viewState.selected
-      : !!flight || viewState.mode !== 2 || inside.has(g.userData.id);
+    g.visible =
+      !!flight ||
+      (viewState.iso
+        ? g.userData.id === viewState.selected
+        : viewState.mode !== 2 || inside.has(g.userData.id));
 }
 function cam(
   y: number,
@@ -293,11 +299,15 @@ let lastFit: Fit | undefined,
 const reducedViews = matchMedia("(prefers-reduced-motion: reduce)");
 const lastCenter = new V();
 let modeFade: Housing | undefined;
+let focus = wholeEngine;
+let returnOrbit: Orbit | undefined;
 let flight:
   | {
       start: number;
       duration: number;
       orbit: Orbit;
+      destination?: Orbit;
+      focus: Focus;
       autoOrbit: boolean;
       fit: Fit;
       center: Vector3;
@@ -328,13 +338,29 @@ function useOrbit(p: Orbit) {
 function manualOrbit() {
   if (flight) flight.autoOrbit = false;
 }
+function captureFlight(duration: number, destination?: Orbit): typeof flight {
+  if (!lastFit || reducedViews.matches) return;
+  return {
+    orbit: orbit(),
+    destination,
+    autoOrbit: true,
+    fit: lastFit,
+    center: lastCenter.clone(),
+    spread: amount,
+    fade: modeFade ?? housing(viewState.mode, viewState.opacity),
+    focus,
+    duration,
+    start: performance.now(),
+  };
+}
 function advanceMode(time: number) {
   if (!flight) return 1;
   const k = reducedViews.matches
     ? 1
     : ease(time - flight.start, flight.duration);
-  if (flight.autoOrbit) useOrbit(orbitAt(flight.orbit, defaultOrbit(), k));
-  amount = mix(flight.spread, target, k);
+  if (flight.autoOrbit)
+    useOrbit(orbitAt(flight.orbit, flight.destination ?? defaultOrbit(), k));
+  focus = focusAt(flight.focus, viewState.iso ? viewState.selected : "", k);
   const end = housing(viewState.mode, viewState.opacity);
   modeFade = {
     shell: mix(flight.fade.shell, end.shell, k),
@@ -345,6 +371,7 @@ function advanceMode(time: number) {
     flight = undefined;
     modeFade = undefined;
     amount = target;
+    if (!viewState.iso) returnOrbit = undefined;
     visible();
   }
   paintParts();
@@ -365,19 +392,24 @@ function render(t: number) {
       : Math.min(0.075, elapsed);
   const modeProgress = advanceMode(t);
   if (viewState.running) dxAdvance(dt);
-  let e = viewState.iso ? 0 : amount;
-  pose(viewState.angle + viewState.rounds * 4 * PI, e);
-  root.updateMatrixWorld(true);
   const targetFit = cameraFit(
     motion?.to.width ?? viewState.width,
     motion?.to.height ?? viewState.height,
-    flight ? target : e,
+    target,
   );
+  const travel =
+    flight && (viewState.iso || flight.focus.context < 1)
+      ? focusTravel(flight.fit, targetFit, modeProgress)
+      : modeProgress;
+  if (flight) amount = mix(flight.spread, target, travel);
+  const e = amount;
+  pose(viewState.angle + viewState.rounds * 4 * PI, e);
+  root.updateMatrixWorld(true);
   if (motion && motion !== lastMotion) originFit = lastFit ?? targetFit;
   lastMotion = motion;
   const progress = motion?.progress ?? 1;
   lastFit = flight
-    ? fitAt(flight.fit, targetFit, modeProgress)
+    ? fitAt(flight.fit, targetFit, travel)
     : motion
       ? {
           pixels:
@@ -394,7 +426,7 @@ function render(t: number) {
         (viewState.mode === 2 ? 0.49 : 0.22) + 1.15 * spreadForCenter,
         -0.06 + 0.37 * spreadForCenter,
       );
-  if (flight) lastCenter.lerpVectors(flight.center, center, modeProgress);
+  if (flight) lastCenter.lerpVectors(flight.center, center, travel);
   else lastCenter.copy(center);
   modelSize = viewState.height / (lastFit.pixels * scale);
   cam(
@@ -408,11 +440,11 @@ function render(t: number) {
     panY + lastFit.offset,
   );
   shadow.visible =
-    !viewState.iso &&
+    focus.context > 0 &&
     viewState.mode !== 2 &&
     e < 0.33 &&
     viewState.pitch > 0.02;
-  shadow.material.opacity = clamp(1 - e * 3, 0, 1);
+  shadow.material.opacity = focus.context * clamp(1 - e * 3, 0, 1);
   light.castShadow = !viewState.iso && viewState.mode === 0 && !e;
   renderer.shadowMap.needsUpdate =
     light.castShadow && (!light.shadow.map || light.userData.changed);
@@ -424,11 +456,15 @@ function render(t: number) {
     $("marker").style.left = ((pix.x + 1) * viewState.width) / 2 + "px";
     $("marker").style.top = ((1 - pix.y) * viewState.height) / 2 + "px";
   }
-  drawing.visible = !viewState.iso && viewState.pitch > 0 && e < 0.75;
+  drawing.visible = focus.context > 0 && viewState.pitch > 0 && e < 0.75;
   drawing.material.uniforms.gain.value =
-    clamp(viewState.pitch * 5.5, 0, 1) * (1 - e);
-  animateSim(flight ? clamp((modeProgress - 0.55) / 0.45, 0, 1) : 1);
-  renderFinish(shadow, amount, target, modelSize);
+    clamp(viewState.pitch * 5.5, 0, 1) * (1 - e) * focus.context;
+  animateSim(
+    flight && !flight.destination
+      ? clamp((modeProgress - 0.55) / 0.45, 0, 1)
+      : focus.context,
+  );
+  renderFinish(shadow, modelSize, !!flight);
   gizmo();
   const moving =
     !dxCurrent() ||
@@ -536,8 +572,7 @@ function showPart(id: string) {
   if (!id) return closePart();
   $("side").dispatchEvent(new Event("show-panel"));
   clearHover();
-  let staying = viewState.iso;
-  viewState.iso = false;
+  const staying = viewState.iso;
   viewState.selected = id;
   let p = parts[id];
   stop();
@@ -616,22 +651,30 @@ function showPart(id: string) {
   isolate(staying);
 }
 function isolate(v: boolean) {
-  viewState.iso = v;
   clearHover();
-  if (v) {
-    flight = undefined;
-    modeFade = undefined;
-    amount = target;
-    stop();
-    move(0);
-    pose(viewState.angle);
-    root.updateMatrixWorld(true);
-    let b = bounds(viewState.selected);
-    focusCenter = b.getCenter(new V());
-    let s = b.getSize(new V());
-    focusSize = Math.max(s.x, s.y, s.z) * 1.19;
-    reset();
-  } else if ($("leave").hidden === false) reset();
+  if (v || viewState.iso) {
+    if (v) {
+      stop();
+      // Moving between related parts must preserve the original engine view.
+      returnOrbit ??= orbit();
+      pose(viewState.angle + viewState.rounds * 4 * PI, target);
+      root.updateMatrixWorld(true);
+      const b = bounds(viewState.selected);
+      focusCenter = b.getCenter(new V());
+      const s = b.getSize(new V());
+      focusSize = Math.max(s.x, s.y, s.z) * 1.19;
+    }
+    viewState.iso = v;
+    const destination = v ? defaultOrbit() : (returnOrbit ?? defaultOrbit());
+    flight = captureFlight(680, destination);
+    if (!flight) {
+      modeFade = undefined;
+      focus = focusAt(focus, v ? viewState.selected : "", 1);
+      amount = target;
+      useOrbit(destination);
+      if (!v) returnOrbit = undefined;
+    }
+  }
   $("leave").hidden = !v;
   if (viewState.selected)
     $("isolate").innerHTML =
@@ -704,29 +747,17 @@ function setSpread(v: number) {
   draw();
 }
 function switchTo(m: number, keep = false) {
-  const animate = lastFit !== undefined && !reducedViews.matches;
   const changesLayout = (viewState.mode === 3) !== (m === 3) || panelMoving();
   const nextSpread = m === 1 ? 1 : 0;
   const duration = amount !== nextSpread ? 720 : 520;
   // A new selection starts at the last rendered camera, including a partially exploded assembly.
-  const origin =
-    animate && lastFit
-      ? {
-          orbit: orbit(),
-          autoOrbit: true,
-          fit: lastFit,
-          center: lastCenter.clone(),
-          spread: viewState.iso ? 0 : amount,
-          fade:
-            modeFade ??
-            housing(viewState.iso ? 0 : viewState.mode, viewState.opacity),
-          duration,
-          start: 0,
-        }
-      : undefined;
+  const origin = captureFlight(duration);
   function selectMode() {
     stop();
     clearHover();
+    viewState.iso = false;
+    returnOrbit = undefined;
+    if (!origin) focus = wholeEngine;
     if (!keep) closePart();
     viewState.mode = m;
     viewState.monitorMode = m === 3;
@@ -741,7 +772,7 @@ function switchTo(m: number, keep = false) {
     mark();
     if (m === 3 && !reduceMotion) startMotion();
   }
-  if (animate && changesLayout) changeLayout(selectMode, duration);
+  if (origin && changesLayout) changeLayout(selectMode, duration);
   else selectMode();
   if (origin) origin.start = performance.now();
 }

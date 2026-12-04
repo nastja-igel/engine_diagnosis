@@ -38,3 +38,25 @@ export function fitAt(a: CameraFit, b: CameraFit, t: number): CameraFit {
     offset: mix(a.offset, b.offset, t),
   };
 }
+
+// A close-up can be many times larger than the whole engine. Keep the
+// magnification ratio constant over equal steps of eased time.
+export function focusTravel(a: CameraFit, b: CameraFit, t: number) {
+  const ratio = a.pixels / b.pixels;
+  return Math.abs(ratio - 1) < 1e-6 ? t : (ratio ** t - 1) / (ratio - 1);
+}
+
+export type Focus = { context: number; parts: Record<string, number> };
+export const wholeEngine: Focus = { context: 1, parts: {} };
+export function focusAt(from: Focus, id: string, t: number): Focus {
+  if (!id && from.context === 1) return wholeEngine;
+  if (t === 0) return from;
+  if (t === 1) return id ? { context: 0, parts: { [id]: 1 } } : wholeEngine;
+  // Clear the surroundings early on approach, reveal them late on return.
+  // Keep both parts during a crossfade between related detail cards.
+  const k = id ? (from.context ? 1 - (1 - t) ** 2 : t) : t * t;
+  const parts: Record<string, number> = {};
+  for (const key in from.parts) parts[key] = from.parts[key] * (1 - k);
+  if (id) parts[id] = (parts[id] ?? 0) + k;
+  return { context: mix(from.context, id ? 0 : 1, k), parts };
+}

@@ -308,8 +308,8 @@ function createSimulation(
     dxDisplay();
     syncSectionButtons();
   }
-  function animateSim(reveal = 1) {
-    let active = viewState.mode === 3 && !viewState.iso;
+  function animateSim(reveal: number) {
+    const active = viewState.mode === 3 && (!viewState.iso || reveal > 0);
     simFX.visible = active && reveal > 0;
     $("pistonTags").style.opacity = reveal === 1 ? "" : String(reveal);
     if (!active) return;

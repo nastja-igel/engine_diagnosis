@@ -1,4 +1,4 @@
-import { housing, type Housing } from "./mode-motion";
+import type { Focus, Housing } from "./mode-motion";
 import { T } from "./runtime";
 import { inside } from "./data";
 import { clamp } from "./dom";
@@ -135,16 +135,14 @@ function prepareSurfaces(
   }
   return function renderFinish(
     shadow: Mesh,
-    amount: number,
-    target: number,
     modelSize: number,
+    transitioning: boolean,
   ) {
-    let useDepth =
+    // Fading meshes would occlude the inspected part in the opaque depth pass.
+    const useDepth =
+      !transitioning &&
       !viewState.running &&
-      (viewState.iso ||
-        viewState.mode === 0 ||
-        (viewState.mode === 1 && amount === target) ||
-        viewState.mode === 2);
+      (viewState.iso || viewState.mode !== 3);
     grainUniforms.aoRadius.value = 0;
     if (useDepth) {
       let w = canvas.width,
@@ -164,29 +162,26 @@ function prepareSurfaces(
     renderer.render(scene, camera);
   };
 }
-function applyFinish(
-  m: PartMesh,
-  pick: string,
-  fade: Housing = housing(viewState.mode, viewState.opacity),
-) {
+function applyFinish(m: PartMesh, pick: string, fade: Housing, focus: Focus) {
   const id: string = m.userData.id,
     base: MeshStandardMaterial = m.userData.base,
     idx = materials.indexOf(base),
-    lit = !viewState.iso && pick === id;
+    lit =
+      pick === id &&
+      focus.context > 0 &&
+      (viewState.mode !== 2 || inside.has(id));
   const isAccessory =
     rotorParts.has(id) || m.parent === rotor || m.parent === impeller;
-  const opacity =
-    viewState.iso || inside.has(id)
-      ? 1
-      : isAccessory
-        ? fade.accessories
-        : fade.shell;
+  const normalOpacity =
+    lit || inside.has(id) ? 1 : isAccessory ? fade.accessories : fade.shell;
+  const opacity = normalOpacity * focus.context + (focus.parts[id] ?? 0);
   m.visible = true;
-  if (!lit && diagnosticPart(m)) {
+  if (!lit && focus.context === 1 && diagnosticPart(m)) {
     m.material = dxHeat[idx];
     return;
   }
-  if (lit || opacity > 0.995) {
+  if (opacity > 0.995) {
+    if (lit) highlight[idx].emissiveIntensity = 0.38 * focus.context;
     m.material = lit ? highlight[idx] : base;
     return;
   }
@@ -216,14 +211,14 @@ function applyFinish(
         filter: 1.18,
       } as Record<string, number>
     )[id] || 0.79;
-  const metal = isAccessory ? solidMetal : transitionMetal;
+  const metal = isAccessory || focus.parts[id] ? solidMetal : transitionMetal;
   transitionMetal.value = fade.metal;
   const transitioning = metal.value > 0;
   const key =
     id +
     "-" +
     idx +
-    (isAccessory ? "-aux" : "") +
+    (metal === solidMetal ? "-aux" : "") +
     (transitioning ? "-fade" : "");
   if (!fogMats.has(key)) {
     const mat = base.clone();
