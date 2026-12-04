@@ -1,11 +1,10 @@
+import { housing, type Housing } from "./mode-motion";
 import { T } from "./runtime";
 import { inside } from "./data";
 import { clamp } from "./dom";
-import { viewState } from "./state";
+import { viewState, dxCurrent } from "./state";
 import { dx } from "./telemetry";
-import { dxCurrent } from "./state";
-import { crank } from "./motor";
-import { rotor, impeller } from "./motor";
+import { crank, rotor, impeller } from "./motor";
 import { materials } from "./geometry";
 import type {
   WebGLRenderer,
@@ -28,6 +27,8 @@ const dxHeat = materials.map((m) => {
   return v;
 });
 const rotorParts = new Set([...inside, "drive"]);
+const transitionMetal = { value: 1 };
+const solidMetal = { value: 1 };
 const fogMats = new Map<string, MeshStandardMaterial>();
 function prepareSurfaces(
   renderer: WebGLRenderer,
@@ -82,7 +83,7 @@ function prepareSurfaces(
           "#include <begin_vertex>\nfinishV=finishData;localMotor=position;",
         );
       shader.fragmentShader =
-        "uniform sampler2D microMap;uniform sampler2D depthMapMotor;uniform vec2 texelMotor;uniform float aoRadius;varying vec3 finishV;varying vec3 localMotor;\n" +
+        "#define MOTOR_METAL 1.0\nuniform sampler2D microMap;uniform sampler2D depthMapMotor;uniform vec2 texelMotor;uniform float aoRadius;varying vec3 finishV;varying vec3 localMotor;\n" +
         shader.fragmentShader
           .replace(
             "#include <roughnessmap_fragment>",
@@ -94,22 +95,22 @@ function prepareSurfaces(
  float turned=1.-smoothstep(.21,.32,finishV.x);
  float grainMix=(pits.x*.68+casting.x*.49+stain.x*.32);
  float streaks=texture2D(microMap,muv*vec2(.022,.48)).b-.5;
- roughnessFactor=clamp(finishV.x+grainMix*.175+streaks*turned*.15,.145,.79);
- diffuseColor.rgb*=1.+(grainMix*1.05+stain.g*.22)*finishV.z*2.7+turned*streaks*.14;
+ roughnessFactor=mix(roughnessFactor,clamp(finishV.x+grainMix*.175+streaks*turned*.15,.145,.79),MOTOR_METAL);
+ diffuseColor.rgb*=1.+MOTOR_METAL*((grainMix*1.05+stain.g*.22)*finishV.z*2.7+turned*streaks*.14);
  if(finishV.x>.305&&finishV.x<.315&&finishV.y>.87){
  float tint=smoothstep(1.4,1.82,localMotor.y+stain.x*.105);
- diffuseColor.rgb*=mix(vec3(.88,.88,.9),vec3(1.04,.81,.67),tint);
+ diffuseColor.rgb*=mix(vec3(.88,.88,.9),vec3(1.04,.81,.67),tint*MOTOR_METAL);
  }`,
           )
           .replace(
             "#include <metalnessmap_fragment>",
-            "#include <metalnessmap_fragment>\nmetalnessFactor=finishV.y;",
+            "#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,finishV.y,MOTOR_METAL);",
           )
           .replace(
             "#include <normal_fragment_maps>",
             `#include <normal_fragment_maps>
  vec3 ditherN=vec3(pits.xy+casting.xy*.44,casting.z)*finishV.z;
- normal=normalize(normal+mat3(viewMatrix)*ditherN);`,
+ normal=normalize(normal+MOTOR_METAL*mat3(viewMatrix)*ditherN);`,
           )
           .replace(
             "#include <opaque_fragment>",
@@ -163,27 +164,33 @@ function prepareSurfaces(
     renderer.render(scene, camera);
   };
 }
-function applyFinish(m: PartMesh, pick: string) {
+function applyFinish(
+  m: PartMesh,
+  pick: string,
+  fade: Housing = housing(viewState.mode, viewState.opacity),
+) {
   const id: string = m.userData.id,
     base: MeshStandardMaterial = m.userData.base,
     idx = materials.indexOf(base),
     lit = !viewState.iso && pick === id;
-  let shell =
-    viewState.mode === 3 &&
-    !viewState.iso &&
-    !rotorParts.has(id) &&
-    m.parent !== rotor &&
-    m.parent !== impeller;
+  const isAccessory =
+    rotorParts.has(id) || m.parent === rotor || m.parent === impeller;
+  const opacity =
+    viewState.iso || inside.has(id)
+      ? 1
+      : isAccessory
+        ? fade.accessories
+        : fade.shell;
   m.visible = true;
   if (!lit && diagnosticPart(m)) {
     m.material = dxHeat[idx];
     return;
   }
-  if (!shell || lit || viewState.opacity > 0.995) {
+  if (lit || opacity > 0.995) {
     m.material = lit ? highlight[idx] : base;
     return;
   }
-  if (viewState.opacity < 0.001) {
+  if (opacity < 0.001) {
     m.visible = false;
     return;
   }
@@ -209,20 +216,41 @@ function applyFinish(m: PartMesh, pick: string) {
         filter: 1.18,
       } as Record<string, number>
     )[id] || 0.79;
-  let key = id + "-" + idx;
+  const metal = isAccessory ? solidMetal : transitionMetal;
+  transitionMetal.value = fade.metal;
+  const transitioning = metal.value > 0;
+  const key =
+    id +
+    "-" +
+    idx +
+    (isAccessory ? "-aux" : "") +
+    (transitioning ? "-fade" : "");
   if (!fogMats.has(key)) {
     const mat = base.clone();
     mat.transparent = true;
     mat.depthWrite = false;
     mat.roughness = 0.48;
     mat.metalness = 0.36;
-    mat.onBeforeCompile = fadeGhost;
+    // Retain the cast-metal surface until the housing actually becomes transparent.
+    if (transitioning) {
+      mat.onBeforeCompile = (shader, renderer) => {
+        base.onBeforeCompile(shader, renderer);
+        shader.uniforms.motorMetal = metal;
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#define MOTOR_METAL 1.0",
+          "uniform float motorMetal;\n#define MOTOR_METAL motorMetal",
+        );
+        fadeGhost(shader);
+      };
+      mat.customProgramCacheKey = () => "motor-fade-v1";
+    } else mat.onBeforeCompile = fadeGhost;
     fogMats.set(key, mat);
   }
   let ghost = fogMats.get(key)!;
+  ghost.depthWrite = transitioning && opacity > 0.94;
   ghost.opacity = clamp(
-    viewState.opacity * weight * (1 - viewState.opacity) +
-      viewState.opacity * viewState.opacity,
+    opacity * (weight + (1 - weight) * metal.value) * (1 - opacity) +
+      opacity * opacity,
     0,
     1,
   );
@@ -231,9 +259,13 @@ function applyFinish(m: PartMesh, pick: string) {
 function fadeGhost(s: { fragmentShader: string }) {
   s.fragmentShader = s.fragmentShader.replace(
     "#include <opaque_fragment>",
-    `float rimAmt=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.);
-  outgoingLight=mix(outgoingLight*.59,vec3(.56,.7,.88),.19+rimAmt*.60);
-  diffuseColor.a*=.64+1.42*rimAmt;
+    `
+#ifndef MOTOR_METAL
+#define MOTOR_METAL 0.0
+#endif
+  float rimAmt=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.);
+  outgoingLight=mix(mix(outgoingLight*.59,vec3(.56,.7,.88),.19+rimAmt*.60),outgoingLight,MOTOR_METAL);
+  diffuseColor.a*=mix(.64+1.42*rimAmt,1.,MOTOR_METAL);
   #include <opaque_fragment>`,
   );
 }

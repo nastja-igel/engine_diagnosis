@@ -1,9 +1,9 @@
+import { ease, mix } from "./mode-motion";
 import { $ } from "./dom";
 
 type Rect = { x: number; y: number; width: number; height: number };
 type Island = Rect & { opacity: number };
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 function measureIsland(node: HTMLElement): Island | null {
   const { x, y, width, height } = node.getBoundingClientRect();
@@ -32,6 +32,7 @@ function islandTrack(
   after: Island | null,
   vertical: boolean,
   anchor?: Island | null,
+  fadeOnly = false,
 ) {
   const visible = after ?? before;
   if (!visible) return () => {};
@@ -41,29 +42,54 @@ function islandTrack(
   if (vertical)
     outside.y = innerHeight + 8 + visible.y - (anchor?.y ?? visible.y);
   else outside.x = innerWidth + 8 + visible.x - (anchor?.x ?? visible.x);
+  if (fadeOnly) {
+    outside.x = visible.x;
+    outside.y = visible.y;
+  }
   const start = before ?? outside,
     end = after ?? outside;
   node.dataset.sliding = "";
   node.inert = !after;
   node.style.width = visible.width + "px";
-  node.style.height = visible.height + "px";
+
   return (t: number) => {
+    node.style.height = mix(start.height, end.height, t) + "px";
     const x = mix(start.x, end.x, t),
       y = mix(start.y, end.y, t);
     node.style.transform = "translate3d(" + x + "px," + y + "px,0)";
-    node.style.opacity = String(mix(start.opacity, end.opacity, t));
+    // In stacked layouts the list must vacate the tab strip before it appears.
+    const alphaTime =
+      fadeOnly && (!before || !after) && vertical
+        ? after
+          ? ease(t - 0.89, 0.11)
+          : ease(t, 0.11)
+        : t;
+    node.style.opacity = String(mix(start.opacity, end.opacity, alphaTime));
   };
 }
 
 function makeTransition(
   before: ReturnType<typeof measure>,
   after: ReturnType<typeof measure>,
+  duration: number,
 ) {
   const from = before.stage,
     to = after.stage;
   const vertical =
     Math.abs(from.height - to.height) > Math.abs(from.width - to.width);
-  const tabs = islandTrack($("simTabs"), before.tabs, after.tabs, vertical);
+  const stacked = !!(
+    before.side &&
+    after.side &&
+    Math.abs(before.side.y - after.side.y) > 1
+  );
+  const tabs = islandTrack(
+    $("simTabs"),
+    before.tabs,
+    after.tabs,
+    vertical || stacked,
+    null,
+    !!(before.side && after.side),
+  );
   const movingRail =
     before.tabs && after.tabs ? null : (before.tabs ?? after.tabs);
   const side = islandTrack(
@@ -85,14 +111,13 @@ function makeTransition(
     step,
   };
   function step(time: number) {
-    const u = Math.min(1, Math.max(0, (time - start) / 360));
-    const t = u * u * (3 - 2 * u);
+    const t = ease(time - start, duration);
     motion.progress = t;
     motion.width = mix(from.width, to.width, t);
     motion.height = mix(from.height, to.height, t);
     stage.style.width = motion.width + "px";
     stage.style.height = motion.height + "px";
-    if (!badge.hidden)
+    if (!badge.hidden && before.badgeTop >= 0)
       badge.style.top = mix(before.badgeTop, after.badgeTop, t) + "px";
     tabs(t);
     side(t);
@@ -126,7 +151,7 @@ export function finishPanelMotion() {
 }
 
 // Measure the current visual position before cancelling a possible reversal.
-export function changeLayout(change: () => void) {
+export function changeLayout(change: () => void, duration = 360) {
   if (reduced.matches) {
     change();
     return;
@@ -135,7 +160,9 @@ export function changeLayout(change: () => void) {
   finishPanelMotion();
   change();
   const after = measure();
-  current = makeTransition(before, after);
+  // In full-width view a mode change must leave the inspector out of the grid.
+  if (!before.tabs && !before.side && !after.tabs && !after.side) return;
+  current = makeTransition(before, after, duration);
   requestDraw();
 }
 export function panelMoving() {

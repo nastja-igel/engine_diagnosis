@@ -1134,6 +1134,36 @@ const icons={"Box":"<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2
 const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
 "use strict";
 (() => {
+  // src/mode-motion.ts
+  function housing(mode, opacity) {
+    return {
+      shell: mode === 2 ? 0 : mode === 3 ? opacity : 1,
+      accessories: mode === 2 ? 0 : 1,
+      metal: mode === 3 ? 0 : 1
+    };
+  }
+  var mix = (a, b, t) => a + (b - a) * t;
+  function ease(elapsed, duration) {
+    const u = Math.min(1, Math.max(0, elapsed / duration));
+    return u * u * (3 - 2 * u);
+  }
+  function orbitAt(a, b, t) {
+    const turn = b.yaw - a.yaw;
+    return {
+      yaw: a.yaw + Math.atan2(Math.sin(turn), Math.cos(turn)) * t,
+      pitch: mix(a.pitch, b.pitch, t),
+      panX: mix(a.panX, b.panX, t),
+      panY: mix(a.panY, b.panY, t),
+      scale: a.scale * Math.pow(b.scale / a.scale, t)
+    };
+  }
+  function fitAt(a, b, t) {
+    return {
+      pixels: 1 / mix(1 / a.pixels, 1 / b.pixels, t),
+      offset: mix(a.offset, b.offset, t)
+    };
+  }
+
   // src/runtime.ts
   var { T, RoomEnvironment, RoundedBoxGeometry, icons } = TAKT_VENDOR;
 
@@ -1450,7 +1480,6 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
 
   // src/panel-motion.ts
   var reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  var mix = (a, b, t) => a + (b - a) * t;
   function measureIsland(node) {
     const { x, y, width, height } = node.getBoundingClientRect();
     if (!width || !height) return null;
@@ -1471,7 +1500,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
       badgeTop: $("dxBadge").getBoundingClientRect().top - stage2.top
     };
   }
-  function islandTrack(node, before, after, vertical, anchor) {
+  function islandTrack(node, before, after, vertical, anchor, fadeOnly = false) {
     const visible2 = after ?? before;
     if (!visible2) return () => {
     };
@@ -1479,21 +1508,34 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     if (vertical)
       outside.y = innerHeight + 8 + visible2.y - (anchor?.y ?? visible2.y);
     else outside.x = innerWidth + 8 + visible2.x - (anchor?.x ?? visible2.x);
-    const start2 = before ?? outside, end = after ?? outside;
+    if (fadeOnly) {
+      outside.x = visible2.x;
+      outside.y = visible2.y;
+    }
+    const start = before ?? outside, end = after ?? outside;
     node.dataset.sliding = "";
     node.inert = !after;
     node.style.width = visible2.width + "px";
-    node.style.height = visible2.height + "px";
     return (t) => {
-      const x = mix(start2.x, end.x, t), y = mix(start2.y, end.y, t);
+      node.style.height = mix(start.height, end.height, t) + "px";
+      const x = mix(start.x, end.x, t), y = mix(start.y, end.y, t);
       node.style.transform = "translate3d(" + x + "px," + y + "px,0)";
-      node.style.opacity = String(mix(start2.opacity, end.opacity, t));
+      const alphaTime = fadeOnly && (!before || !after) && vertical ? after ? ease(t - 0.89, 0.11) : ease(t, 0.11) : t;
+      node.style.opacity = String(mix(start.opacity, end.opacity, alphaTime));
     };
   }
-  function makeTransition(before, after) {
-    const from2 = before.stage, to = after.stage;
-    const vertical = Math.abs(from2.height - to.height) > Math.abs(from2.width - to.width);
-    const tabs = islandTrack($("simTabs"), before.tabs, after.tabs, vertical);
+  function makeTransition(before, after, duration) {
+    const from = before.stage, to = after.stage;
+    const vertical = Math.abs(from.height - to.height) > Math.abs(from.width - to.width);
+    const stacked = !!(before.side && after.side && Math.abs(before.side.y - after.side.y) > 1);
+    const tabs = islandTrack(
+      $("simTabs"),
+      before.tabs,
+      after.tabs,
+      vertical || stacked,
+      null,
+      !!(before.side && after.side)
+    );
     const movingRail = before.tabs && after.tabs ? null : before.tabs ?? after.tabs;
     const side = islandTrack(
       $("side"),
@@ -1504,28 +1546,27 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     );
     const stage2 = $("stage"), badge = $("dxBadge");
     document.body.classList.add("panel-moving");
-    const start2 = performance.now();
+    const start = performance.now();
     const motion = {
       to,
       progress: 0,
-      width: from2.width,
-      height: from2.height,
+      width: from.width,
+      height: from.height,
       step
     };
     function step(time) {
-      const u = Math.min(1, Math.max(0, (time - start2) / 360));
-      const t = u * u * (3 - 2 * u);
+      const t = ease(time - start, duration);
       motion.progress = t;
-      motion.width = mix(from2.width, to.width, t);
-      motion.height = mix(from2.height, to.height, t);
+      motion.width = mix(from.width, to.width, t);
+      motion.height = mix(from.height, to.height, t);
       stage2.style.width = motion.width + "px";
       stage2.style.height = motion.height + "px";
-      if (!badge.hidden)
+      if (!badge.hidden && before.badgeTop >= 0)
         badge.style.top = mix(before.badgeTop, after.badgeTop, t) + "px";
       tabs(t);
       side(t);
     }
-    step(start2);
+    step(start);
     return motion;
   }
   var current;
@@ -1550,7 +1591,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     $("dxBadge").style.removeProperty("top");
     requestDraw();
   }
-  function changeLayout(change) {
+  function changeLayout(change, duration = 360) {
     if (reduced.matches) {
       change();
       return;
@@ -1559,7 +1600,8 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     finishPanelMotion();
     change();
     const after = measure();
-    current = makeTransition(before, after);
+    if (!before.tabs && !before.side && !after.tabs && !after.side) return;
+    current = makeTransition(before, after, duration);
     requestDraw();
   }
   function panelMoving() {
@@ -3182,8 +3224,8 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
       );
     }
   }
-  function pose(a, spread2 = expansion) {
-    move(spread2);
+  function pose(a, spread = expansion) {
+    move(spread);
     for (const [g, speed] of spinners) g.rotation.x = a * speed;
     crank.rotation.x = fly.rotation.x = low.rotation.x = a;
     for (let g of [...cams, ...wheels]) g.rotation.x = a * 0.5;
@@ -3213,6 +3255,8 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     return v;
   });
   var rotorParts = /* @__PURE__ */ new Set([...inside, "drive"]);
+  var transitionMetal = { value: 1 };
+  var solidMetal = { value: 1 };
   var fogMats = /* @__PURE__ */ new Map();
   function prepareSurfaces(renderer2, scene2, camera2, canvas2) {
     let seed = 71623;
@@ -3257,7 +3301,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
           "#include <begin_vertex>",
           "#include <begin_vertex>\nfinishV=finishData;localMotor=position;"
         );
-        shader.fragmentShader = "uniform sampler2D microMap;uniform sampler2D depthMapMotor;uniform vec2 texelMotor;uniform float aoRadius;varying vec3 finishV;varying vec3 localMotor;\n" + shader.fragmentShader.replace(
+        shader.fragmentShader = "#define MOTOR_METAL 1.0\nuniform sampler2D microMap;uniform sampler2D depthMapMotor;uniform vec2 texelMotor;uniform float aoRadius;varying vec3 finishV;varying vec3 localMotor;\n" + shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
           `#include <roughnessmap_fragment>
  vec2 muv=vec2(localMotor.x+.433*localMotor.z,localMotor.y+.757*localMotor.z);
@@ -3267,20 +3311,20 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
  float turned=1.-smoothstep(.21,.32,finishV.x);
  float grainMix=(pits.x*.68+casting.x*.49+stain.x*.32);
  float streaks=texture2D(microMap,muv*vec2(.022,.48)).b-.5;
- roughnessFactor=clamp(finishV.x+grainMix*.175+streaks*turned*.15,.145,.79);
- diffuseColor.rgb*=1.+(grainMix*1.05+stain.g*.22)*finishV.z*2.7+turned*streaks*.14;
+ roughnessFactor=mix(roughnessFactor,clamp(finishV.x+grainMix*.175+streaks*turned*.15,.145,.79),MOTOR_METAL);
+ diffuseColor.rgb*=1.+MOTOR_METAL*((grainMix*1.05+stain.g*.22)*finishV.z*2.7+turned*streaks*.14);
  if(finishV.x>.305&&finishV.x<.315&&finishV.y>.87){
  float tint=smoothstep(1.4,1.82,localMotor.y+stain.x*.105);
- diffuseColor.rgb*=mix(vec3(.88,.88,.9),vec3(1.04,.81,.67),tint);
+ diffuseColor.rgb*=mix(vec3(.88,.88,.9),vec3(1.04,.81,.67),tint*MOTOR_METAL);
  }`
         ).replace(
           "#include <metalnessmap_fragment>",
-          "#include <metalnessmap_fragment>\nmetalnessFactor=finishV.y;"
+          "#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,finishV.y,MOTOR_METAL);"
         ).replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
  vec3 ditherN=vec3(pits.xy+casting.xy*.44,casting.z)*finishV.z;
- normal=normalize(normal+mat3(viewMatrix)*ditherN);`
+ normal=normalize(normal+MOTOR_METAL*mat3(viewMatrix)*ditherN);`
         ).replace(
           "#include <opaque_fragment>",
           `if(aoRadius>0.){
@@ -3322,19 +3366,20 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
       renderer2.render(scene2, camera2);
     };
   }
-  function applyFinish(m, pick) {
+  function applyFinish(m, pick, fade = housing(viewState.mode, viewState.opacity)) {
     const id = m.userData.id, base = m.userData.base, idx = materials.indexOf(base), lit = !viewState.iso && pick === id;
-    let shell = viewState.mode === 3 && !viewState.iso && !rotorParts.has(id) && m.parent !== rotor && m.parent !== impeller;
+    const isAccessory = rotorParts.has(id) || m.parent === rotor || m.parent === impeller;
+    const opacity = viewState.iso || inside.has(id) ? 1 : isAccessory ? fade.accessories : fade.shell;
     m.visible = true;
     if (!lit && diagnosticPart(m)) {
       m.material = dxHeat[idx];
       return;
     }
-    if (!shell || lit || viewState.opacity > 0.995) {
+    if (lit || opacity > 0.995) {
       m.material = lit ? highlight[idx] : base;
       return;
     }
-    if (viewState.opacity < 1e-3) {
+    if (opacity < 1e-3) {
       m.visible = false;
       return;
     }
@@ -3357,19 +3402,34 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
       stick: 1.35,
       filter: 1.18
     }[id] || 0.79;
-    let key = id + "-" + idx;
+    const metal2 = isAccessory ? solidMetal : transitionMetal;
+    transitionMetal.value = fade.metal;
+    const transitioning = metal2.value > 0;
+    const key = id + "-" + idx + (isAccessory ? "-aux" : "") + (transitioning ? "-fade" : "");
     if (!fogMats.has(key)) {
       const mat = base.clone();
       mat.transparent = true;
       mat.depthWrite = false;
       mat.roughness = 0.48;
       mat.metalness = 0.36;
-      mat.onBeforeCompile = fadeGhost;
+      if (transitioning) {
+        mat.onBeforeCompile = (shader, renderer2) => {
+          base.onBeforeCompile(shader, renderer2);
+          shader.uniforms.motorMetal = metal2;
+          shader.fragmentShader = shader.fragmentShader.replace(
+            "#define MOTOR_METAL 1.0",
+            "uniform float motorMetal;\n#define MOTOR_METAL motorMetal"
+          );
+          fadeGhost(shader);
+        };
+        mat.customProgramCacheKey = () => "motor-fade-v1";
+      } else mat.onBeforeCompile = fadeGhost;
       fogMats.set(key, mat);
     }
     let ghost = fogMats.get(key);
+    ghost.depthWrite = transitioning && opacity > 0.94;
     ghost.opacity = clamp(
-      viewState.opacity * weight * (1 - viewState.opacity) + viewState.opacity * viewState.opacity,
+      opacity * (weight + (1 - weight) * metal2.value) * (1 - opacity) + opacity * opacity,
       0,
       1
     );
@@ -3378,9 +3438,13 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
   function fadeGhost(s) {
     s.fragmentShader = s.fragmentShader.replace(
       "#include <opaque_fragment>",
-      `float rimAmt=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.);
-  outgoingLight=mix(outgoingLight*.59,vec3(.56,.7,.88),.19+rimAmt*.60);
-  diffuseColor.a*=.64+1.42*rimAmt;
+      `
+#ifndef MOTOR_METAL
+#define MOTOR_METAL 0.0
+#endif
+  float rimAmt=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.);
+  outgoingLight=mix(mix(outgoingLight*.59,vec3(.56,.7,.88),.19+rimAmt*.60),outgoingLight,MOTOR_METAL);
+  diffuseColor.a*=mix(.64+1.42*rimAmt,1.,MOTOR_METAL);
   #include <opaque_fragment>`
     );
   }
@@ -3605,17 +3669,18 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
           uniforms: {
             gas: { value: new T.Color() },
             heat: { value: 0 },
-            density: { value: 0 }
+            density: { value: 0 },
+            reveal: { value: 1 }
           },
           transparent: true,
           depthWrite: false,
           vertexShader: "varying vec2 vUv;varying vec3 N;void main(){vUv=uv;N=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-          fragmentShader: `varying vec2 vUv;varying vec3 N;uniform vec3 gas;uniform float heat;uniform float density;void main(){
+          fragmentShader: `varying vec2 vUv;varying vec3 N;uniform vec3 gas;uniform float heat;uniform float density;uniform float reveal;void main(){
    float edge=pow(1.-abs(normalize(N).z),2.);
    float grad=.55+.45*vUv.y;
    vec3 col=gas*grad+vec3(.13,.16,.21)*edge;
    col=mix(col,vec3(1.,.79,.21),heat*(.45+.55*vUv.y));
-   gl_FragColor=vec4(col,clamp(density+.18*edge,.15,.91));
+   gl_FragColor=vec4(col,reveal*clamp(density+.18*edge,.15,.91));
    #include <colorspace_fragment>
   }`
         });
@@ -3827,9 +3892,10 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
       dxDisplay2();
       syncSectionButtons();
     }
-    function animateSim2() {
+    function animateSim2(reveal = 1) {
       let active = viewState.mode === 3 && !viewState.iso;
-      simFX.visible = active;
+      simFX.visible = active && reveal > 0;
+      $("pistonTags").style.opacity = reveal === 1 ? "" : String(reveal);
       if (!active) return;
       let a = viewState.angle + viewState.rounds * 4 * PI, deg = Math.floor(viewState.angle / toRad + 1e-7), doGas = $("gases").checked, mask = viewState.opacity > 0.85;
       let state = viewState.tracked + "-" + Math.floor(viewState.angle / PI);
@@ -3881,6 +3947,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
         gas.position.set(xs[i], base + h / 2, 0);
         gas.scale.y = h;
         let uniforms = gas.material.uniforms;
+        uniforms.reveal.value = reveal;
         uniforms.gas.value.set(colors[j]);
         uniforms.density.value = [0.56, 0.52 + 0.29 * f, 0.82 - 0.26 * f, 0.54][j];
         uniforms.heat.value = j === 2 ? Math.pow(1 - f, 2) : 0;
@@ -3891,7 +3958,8 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
           uniforms.density.value = 0.27;
         }
         flash.visible = gas.visible && !missed && spark > 1e-3;
-        flash.material.opacity = spark;
+        flash.material.opacity = spark * reveal;
+        glow.material.opacity = 0.76 * reveal;
         flash.scale.set(0.45 * spark, 0.056 + spark * 0.05, 0.45 * spark);
         glow.position.set(xs[i], base + 8e-3, 0);
         glow.material.color.set(missed ? 16730149 : colors[j]);
@@ -3913,7 +3981,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
         const now = liquid ? $(type).checked || issue : doGas && (dx.frame.rpm ?? 0) > 0 && liftAt(viewState.angle, side, index) > 1e-4;
         if (liquid) {
           line.material.color.set(issue ? dxColors[type] : color);
-          line.material.opacity = issue ? 0.9 : 0.38;
+          line.material.opacity = (issue ? 0.9 : 0.38) * reveal;
         }
         if (issue) color = dxColors[type];
         line.visible = now;
@@ -3926,7 +3994,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
           if (f < 0 || f >= 1) continue;
           let q = f * 192, k = Math.floor(q);
           dummy.position.lerpVectors(points[k], points[k + 1], q - k);
-          dummy.scale.setScalar(liquid ? 0.049 : 0.059);
+          dummy.scale.setScalar((liquid ? 0.049 : 0.059) * reveal);
           dummy.updateMatrix();
           particles.setMatrixAt(count, dummy.matrix);
           particles.setColorAt(count++, pc);
@@ -3942,7 +4010,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
           while (lengths[k + 1] <= pos) k++;
           let [y, z] = pts[k], [b, d] = pts[(k + 1) % pts.length], f = (pos - lengths[k]) / (lengths[k + 1] - lengths[k]);
           dummy.position.set(x, y + (b - y) * f, z + (d - z) * f);
-          dummy.scale.setScalar(1);
+          dummy.scale.setScalar(reveal);
           dummy.rotation.x = Math.atan2(d - z, b - y);
           dummy.updateMatrix();
           mesh.setMatrixAt(i, dummy.matrix);
@@ -4164,14 +4232,14 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     }
     function dxGraph() {
       if (!dx.rows.length) return;
-      const start2 = dx.rows[0].time_ms, duration = dx.rows.at(-1).time_ms - start2;
+      const start = dx.rows[0].time_ms, duration = dx.rows.at(-1).time_ms - start;
       const max = dx.rows.reduce((acc, f) => Math.max(acc, f.rpm || 0), 1e3);
       const svg = $("dxPlot");
       let intervals = "", path2 = "", pen = false;
       const group = Math.max(1, Math.ceil(dx.rows.length / 420));
       for (let i = 0; i < dx.rows.length; i += group) {
-        const item = dx.rows[i], x = (item.time_ms - start2) / (duration || 1) * 280;
-        const next = dx.rows[i + group], end = next ? (next.time_ms - start2) / (duration || 1) * 280 : 280;
+        const item = dx.rows[i], x = (item.time_ms - start) / (duration || 1) * 280;
+        const next = dx.rows[i + group], end = next ? (next.time_ms - start) / (duration || 1) * 280 : 280;
         let has = false;
         for (let j = i; j < Math.min(dx.rows.length, i + group); j++)
           if (Signals.faults(dx.rows[j], dx.limits).length) {
@@ -4425,8 +4493,6 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
   var panY = 0;
   var amount = 0;
   var target = 0;
-  var from = 0;
-  var start = 0;
   var frame = 0;
   var last = 0;
   var modelSize = 1;
@@ -4453,11 +4519,13 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     stop,
     reset
   });
+  function paintParts() {
+    const pick = hover || viewState.selected;
+    const fade = modeFade ?? housing(viewState.mode, viewState.opacity);
+    for (const m of rays) applyFinish(m, pick, fade);
+  }
   function mark() {
-    let pick = hover || viewState.selected;
-    for (let m of rays) {
-      applyFinish(m, pick);
-    }
+    paintParts();
     all(".item").forEach(
       (el) => el.classList.toggle("lit", hover === el.dataset.part)
     );
@@ -4465,7 +4533,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
   }
   function visible() {
     for (let g of items)
-      g.visible = viewState.iso ? g.userData.id === viewState.selected : viewState.mode !== 2 || inside.has(g.userData.id);
+      g.visible = viewState.iso ? g.userData.id === viewState.selected : !!flight || viewState.mode !== 2 || inside.has(g.userData.id);
   }
   function cam(y, p, center, span, w, h, dx2 = 0, dy = 0) {
     camera.position.set(S(y) * C(p), S(p), C(y) * C(p)).multiplyScalar(40).add(center);
@@ -4634,6 +4702,53 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
   var lastFit;
   var originFit;
   var lastMotion;
+  var reducedViews = matchMedia("(prefers-reduced-motion: reduce)");
+  var lastCenter = new V();
+  var modeFade;
+  var flight;
+  function orbit() {
+    return { yaw: viewState.yaw, pitch: viewState.pitch, panX, panY, scale };
+  }
+  function defaultOrbit() {
+    const mode = viewState.iso ? 0 : viewState.mode;
+    return {
+      yaw: mode === 3 ? 0.437 : mode === 2 ? 0.26 : baseYaw,
+      pitch: mode === 3 ? 0.237 : mode === 2 ? 0.17 : basePitch,
+      scale: 1,
+      panX: 0,
+      panY: 0
+    };
+  }
+  function useOrbit(p) {
+    viewState.yaw = p.yaw;
+    viewState.pitch = p.pitch;
+    panX = p.panX;
+    panY = p.panY;
+    scale = p.scale;
+  }
+  function manualOrbit() {
+    if (flight) flight.autoOrbit = false;
+  }
+  function advanceMode(time) {
+    if (!flight) return 1;
+    const k = reducedViews.matches ? 1 : ease(time - flight.start, flight.duration);
+    if (flight.autoOrbit) useOrbit(orbitAt(flight.orbit, defaultOrbit(), k));
+    amount = mix(flight.spread, target, k);
+    const end = housing(viewState.mode, viewState.opacity);
+    modeFade = {
+      shell: mix(flight.fade.shell, end.shell, k),
+      accessories: mix(flight.fade.accessories, end.accessories, k),
+      metal: mix(flight.fade.metal, end.metal, k)
+    };
+    if (k === 1) {
+      flight = void 0;
+      modeFade = void 0;
+      amount = target;
+      visible();
+    }
+    paintParts();
+    return k;
+  }
   function render(t) {
     frame = 0;
     const motion = advancePanel(t);
@@ -4644,11 +4759,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     const elapsed = last ? Math.max(0, (t - last) / 1e3) : 0;
     last = t;
     const dt = dxCurrent() && dxRecording() && dx.rows.length > 1 ? elapsed : Math.min(0.075, elapsed);
-    if (amount !== target) {
-      let k = clamp((t - start) / 650, 0, 1);
-      amount = from + (target - from) * k * k * (3 - 2 * k);
-      if (k === 1) amount = target;
-    }
+    const modeProgress = advanceMode(t);
     if (viewState.running) dxAdvance(dt);
     let e = viewState.iso ? 0 : amount;
     pose(viewState.angle + viewState.rounds * 4 * PI, e);
@@ -4656,25 +4767,28 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     const targetFit = cameraFit(
       motion?.to.width ?? viewState.width,
       motion?.to.height ?? viewState.height,
-      e
+      flight ? target : e
     );
     if (motion && motion !== lastMotion) originFit = lastFit ?? targetFit;
     lastMotion = motion;
     const progress = motion?.progress ?? 1;
-    lastFit = motion ? {
+    lastFit = flight ? fitAt(flight.fit, targetFit, modeProgress) : motion ? {
       pixels: originFit.pixels + (targetFit.pixels - originFit.pixels) * progress,
       offset: originFit.offset + (targetFit.offset - originFit.offset) * progress
     } : targetFit;
-    let center = viewState.iso ? focusCenter : new V(
-      0.09 + 0.35 * e,
-      (viewState.mode === 2 ? 0.49 : 0.22) + 1.15 * e,
-      -0.06 + 0.37 * e
+    const spreadForCenter = flight ? target : e;
+    const center = viewState.iso ? focusCenter : new V(
+      0.09 + 0.35 * spreadForCenter,
+      (viewState.mode === 2 ? 0.49 : 0.22) + 1.15 * spreadForCenter,
+      -0.06 + 0.37 * spreadForCenter
     );
+    if (flight) lastCenter.lerpVectors(flight.center, center, modeProgress);
+    else lastCenter.copy(center);
     modelSize = viewState.height / (lastFit.pixels * scale);
     cam(
       viewState.yaw,
       viewState.pitch,
-      center,
+      lastCenter,
       modelSize,
       viewState.width,
       viewState.height,
@@ -4693,11 +4807,12 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     }
     drawing.visible = !viewState.iso && viewState.pitch > 0 && e < 0.75;
     drawing.material.uniforms.gain.value = clamp(viewState.pitch * 5.5, 0, 1) * (1 - e);
-    animateSim();
+    animateSim(flight ? clamp((modeProgress - 0.55) / 0.45, 0, 1) : 1);
     renderFinish(shadow, amount, target, modelSize);
     gizmo();
     const moving = !dxCurrent() || (dx.frame.rpm ?? 0) > 0 || dxRecording() && dx.rows.length > 1;
-    if (motion || viewState.running && moving || amount !== target) draw();
+    if (flight || motion || viewState.running && moving || amount !== target)
+      draw();
   }
   var prevView;
   function gizmo() {
@@ -4793,6 +4908,9 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     viewState.iso = v;
     clearHover();
     if (v) {
+      flight = void 0;
+      modeFade = void 0;
+      amount = target;
       stop();
       move(0);
       pose(viewState.angle);
@@ -4862,35 +4980,58 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     stage.classList.toggle("advanced", viewState.mode !== 0 && !viewState.iso);
     syncCycle();
   }
-  function spread(v, animated) {
-    from = amount;
+  function setSpread(v) {
     target = v;
-    start = performance.now();
-    if (!animated || matchMedia("(prefers-reduced-motion: reduce)").matches)
-      amount = v;
+    if (!flight) amount = v;
     $("val").value = Math.round(v * 100) + "%";
     $("amount").value = String(Math.round(v * 100));
     draw();
   }
   function switchTo(m, keep = false) {
-    finishPanelMotion();
-    stop();
-    clearHover();
-    if (!keep) closePart();
-    viewState.mode = m;
-    viewState.monitorMode = m === 3;
-    reset();
-    spread(m === 1 ? 1 : 0, m !== 3);
-    visible();
-    syncUI();
-    light.userData.changed = true;
-    mark();
-    if (m === 3 && !reduceMotion) startMotion();
+    const animate = lastFit !== void 0 && !reducedViews.matches;
+    const changesLayout = viewState.mode === 3 !== (m === 3) || panelMoving();
+    const nextSpread = m === 1 ? 1 : 0;
+    const duration = amount !== nextSpread ? 720 : 520;
+    const origin = animate && lastFit ? {
+      orbit: orbit(),
+      autoOrbit: true,
+      fit: lastFit,
+      center: lastCenter.clone(),
+      spread: viewState.iso ? 0 : amount,
+      fade: modeFade ?? housing(viewState.iso ? 0 : viewState.mode, viewState.opacity),
+      duration,
+      start: 0
+    } : void 0;
+    function selectMode() {
+      stop();
+      clearHover();
+      if (!keep) closePart();
+      viewState.mode = m;
+      viewState.monitorMode = m === 3;
+      flight = origin;
+      modeFade = origin?.fade;
+      if (origin) useOrbit(origin.orbit);
+      else reset();
+      setSpread(nextSpread);
+      visible();
+      syncUI();
+      light.userData.changed = true;
+      mark();
+      if (m === 3 && !reduceMotion) startMotion();
+    }
+    if (animate && changesLayout) changeLayout(selectMode, duration);
+    else selectMode();
+    if (origin) origin.start = performance.now();
   }
   all("[data-mode]").forEach(
     (b) => b.onclick = () => switchTo(Number(b.dataset.mode))
   );
-  $("amount").oninput = (ev) => spread(+ev.target.value / 100, false);
+  $("amount").oninput = (ev) => {
+    const v = +ev.target.value / 100;
+    if (flight) flight.spread = v;
+    amount = v;
+    setSpread(v);
+  };
   function stop() {
     viewState.running = false;
     dxPlayLabel();
@@ -4947,13 +5088,12 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     $("speed").textContent = String(viewState.speed).replace(".", ",") + "×";
   };
   function reset() {
-    scale = 1;
-    panX = panY = 0;
-    viewState.yaw = viewState.mode === 3 && !viewState.iso ? 0.437 : viewState.mode === 2 && !viewState.iso ? 0.26 : baseYaw;
-    viewState.pitch = viewState.mode === 3 && !viewState.iso ? 0.237 : viewState.mode === 2 && !viewState.iso ? 0.17 : basePitch;
+    manualOrbit();
+    useOrbit(defaultOrbit());
     draw();
   }
   function zoom(d) {
+    manualOrbit();
     scale = clamp(scale * d, 0.5, 4.5);
     draw();
   }
@@ -5037,6 +5177,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
         return;
       }
       if (!drag) return;
+      manualOrbit();
       if (e.buttons === 2 || e.shiftKey) {
         panX += x - a;
         panY += y - b;
@@ -5101,6 +5242,7 @@ const TAKT_VENDOR={T,RoomEnvironment,RoundedBoxGeometry,icons};
     }
     if (e.key === "Escape") return viewState.iso ? isolate(false) : closePart();
     if (e.target.tagName === "BUTTON") return;
+    if (e.key.startsWith("Arrow")) manualOrbit();
     switch (e.key) {
       case "ArrowRight":
         viewState.yaw += 0.12;

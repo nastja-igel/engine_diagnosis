@@ -76,17 +76,18 @@ function createSimulation(
           gas: { value: new T.Color() },
           heat: { value: 0 },
           density: { value: 0 },
+          reveal: { value: 1 },
         },
         transparent: true,
         depthWrite: false,
         vertexShader:
           "varying vec2 vUv;varying vec3 N;void main(){vUv=uv;N=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-        fragmentShader: `varying vec2 vUv;varying vec3 N;uniform vec3 gas;uniform float heat;uniform float density;void main(){
+        fragmentShader: `varying vec2 vUv;varying vec3 N;uniform vec3 gas;uniform float heat;uniform float density;uniform float reveal;void main(){
    float edge=pow(1.-abs(normalize(N).z),2.);
    float grad=.55+.45*vUv.y;
    vec3 col=gas*grad+vec3(.13,.16,.21)*edge;
    col=mix(col,vec3(1.,.79,.21),heat*(.45+.55*vUv.y));
-   gl_FragColor=vec4(col,clamp(density+.18*edge,.15,.91));
+   gl_FragColor=vec4(col,reveal*clamp(density+.18*edge,.15,.91));
    #include <colorspace_fragment>
   }`,
       });
@@ -307,9 +308,10 @@ function createSimulation(
     dxDisplay();
     syncSectionButtons();
   }
-  function animateSim() {
+  function animateSim(reveal = 1) {
     let active = viewState.mode === 3 && !viewState.iso;
-    simFX.visible = active;
+    simFX.visible = active && reveal > 0;
+    $("pistonTags").style.opacity = reveal === 1 ? "" : String(reveal);
     if (!active) return;
     let a = viewState.angle + viewState.rounds * 4 * PI,
       deg = Math.floor(viewState.angle / toRad + 1e-7),
@@ -384,6 +386,7 @@ function createSimulation(
       gas.position.set(xs[i], base + h / 2, 0);
       gas.scale.y = h;
       let uniforms = gas.material.uniforms;
+      uniforms.reveal.value = reveal;
       uniforms.gas.value.set(colors[j]);
       uniforms.density.value = [0.56, 0.52 + 0.29 * f, 0.82 - 0.26 * f, 0.54][
         j
@@ -401,7 +404,8 @@ function createSimulation(
         uniforms.density.value = 0.27;
       }
       flash.visible = gas.visible && !missed && spark > 0.001;
-      flash.material.opacity = spark;
+      flash.material.opacity = spark * reveal;
+      glow.material.opacity = 0.76 * reveal;
       flash.scale.set(0.45 * spark, 0.056 + spark * 0.05, 0.45 * spark);
       glow.position.set(xs[i], base + 0.008, 0);
       glow.material.color.set(missed ? 0xff4825 : colors[j]);
@@ -444,7 +448,7 @@ function createSimulation(
           liftAt(viewState.angle, side, index) > 0.0001;
       if (liquid) {
         line.material.color.set(issue ? dxColors[type] : color);
-        line.material.opacity = issue ? 0.9 : 0.38;
+        line.material.opacity = (issue ? 0.9 : 0.38) * reveal;
       }
       if (issue) color = dxColors[type];
       line.visible = now;
@@ -472,7 +476,7 @@ function createSimulation(
         let q = f * 192,
           k = Math.floor(q);
         dummy.position.lerpVectors(points[k], points[k + 1], q - k);
-        dummy.scale.setScalar(liquid ? 0.049 : 0.059);
+        dummy.scale.setScalar((liquid ? 0.049 : 0.059) * reveal);
         dummy.updateMatrix();
         particles.setMatrixAt(count, dummy.matrix);
         particles.setColorAt(count++, pc);
@@ -491,7 +495,7 @@ function createSimulation(
           [b, d] = pts[(k + 1) % pts.length],
           f = (pos - lengths[k]) / (lengths[k + 1] - lengths[k]);
         dummy.position.set(x, y + (b - y) * f, z + (d - z) * f);
-        dummy.scale.setScalar(1);
+        dummy.scale.setScalar(reveal);
         dummy.rotation.x = Math.atan2(d - z, b - y);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);

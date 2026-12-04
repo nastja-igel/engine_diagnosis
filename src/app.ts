@@ -1,7 +1,16 @@
 import {
+  ease,
+  mix,
+  fitAt,
+  housing,
+  orbitAt,
+  type Orbit,
+  type Housing,
+} from "./mode-motion";
+import {
   setupPanelMotion,
   advancePanel,
-  finishPanelMotion,
+  changeLayout,
   panelMoving,
 } from "./panel-motion";
 import { T, RoomEnvironment } from "./runtime";
@@ -45,8 +54,6 @@ let hover = "",
   panY = 0,
   amount = 0,
   target = 0,
-  from = 0,
-  start = 0,
   frame = 0,
   last = 0,
   modelSize = 1,
@@ -73,11 +80,13 @@ const { dxSetup, dxPlayLabel, dxAdvance, dxSeekTo } = createDiagnostics({
   stop,
   reset,
 });
+function paintParts() {
+  const pick = hover || viewState.selected;
+  const fade = modeFade ?? housing(viewState.mode, viewState.opacity);
+  for (const m of rays) applyFinish(m, pick, fade);
+}
 function mark() {
-  let pick = hover || viewState.selected;
-  for (let m of rays) {
-    applyFinish(m, pick);
-  }
+  paintParts();
   all(".item").forEach((el) =>
     el.classList.toggle("lit", hover === el.dataset.part),
   );
@@ -87,7 +96,7 @@ function visible() {
   for (let g of items)
     g.visible = viewState.iso
       ? g.userData.id === viewState.selected
-      : viewState.mode !== 2 || inside.has(g.userData.id);
+      : !!flight || viewState.mode !== 2 || inside.has(g.userData.id);
 }
 function cam(
   y: number,
@@ -281,6 +290,66 @@ type Fit = ReturnType<typeof cameraFit>;
 let lastFit: Fit | undefined,
   originFit: Fit,
   lastMotion: ReturnType<typeof advancePanel>;
+const reducedViews = matchMedia("(prefers-reduced-motion: reduce)");
+const lastCenter = new V();
+let modeFade: Housing | undefined;
+let flight:
+  | {
+      start: number;
+      duration: number;
+      orbit: Orbit;
+      autoOrbit: boolean;
+      fit: Fit;
+      center: Vector3;
+      spread: number;
+      fade: Housing;
+    }
+  | undefined;
+function orbit(): Orbit {
+  return { yaw: viewState.yaw, pitch: viewState.pitch, panX, panY, scale };
+}
+function defaultOrbit(): Orbit {
+  const mode = viewState.iso ? 0 : viewState.mode;
+  return {
+    yaw: mode === 3 ? 0.437 : mode === 2 ? 0.26 : baseYaw,
+    pitch: mode === 3 ? 0.237 : mode === 2 ? 0.17 : basePitch,
+    scale: 1,
+    panX: 0,
+    panY: 0,
+  };
+}
+function useOrbit(p: Orbit) {
+  viewState.yaw = p.yaw;
+  viewState.pitch = p.pitch;
+  panX = p.panX;
+  panY = p.panY;
+  scale = p.scale;
+}
+function manualOrbit() {
+  if (flight) flight.autoOrbit = false;
+}
+function advanceMode(time: number) {
+  if (!flight) return 1;
+  const k = reducedViews.matches
+    ? 1
+    : ease(time - flight.start, flight.duration);
+  if (flight.autoOrbit) useOrbit(orbitAt(flight.orbit, defaultOrbit(), k));
+  amount = mix(flight.spread, target, k);
+  const end = housing(viewState.mode, viewState.opacity);
+  modeFade = {
+    shell: mix(flight.fade.shell, end.shell, k),
+    accessories: mix(flight.fade.accessories, end.accessories, k),
+    metal: mix(flight.fade.metal, end.metal, k),
+  };
+  if (k === 1) {
+    flight = undefined;
+    modeFade = undefined;
+    amount = target;
+    visible();
+  }
+  paintParts();
+  return k;
+}
 function render(t: number) {
   frame = 0;
   const motion = advancePanel(t);
@@ -294,11 +363,7 @@ function render(t: number) {
     dxCurrent() && dxRecording() && dx.rows.length > 1
       ? elapsed
       : Math.min(0.075, elapsed);
-  if (amount !== target) {
-    let k = clamp((t - start) / 650, 0, 1);
-    amount = from + (target - from) * k * k * (3 - 2 * k);
-    if (k === 1) amount = target;
-  }
+  const modeProgress = advanceMode(t);
   if (viewState.running) dxAdvance(dt);
   let e = viewState.iso ? 0 : amount;
   pose(viewState.angle + viewState.rounds * 4 * PI, e);
@@ -306,31 +371,36 @@ function render(t: number) {
   const targetFit = cameraFit(
     motion?.to.width ?? viewState.width,
     motion?.to.height ?? viewState.height,
-    e,
+    flight ? target : e,
   );
   if (motion && motion !== lastMotion) originFit = lastFit ?? targetFit;
   lastMotion = motion;
   const progress = motion?.progress ?? 1;
-  lastFit = motion
-    ? {
-        pixels:
-          originFit.pixels + (targetFit.pixels - originFit.pixels) * progress,
-        offset:
-          originFit.offset + (targetFit.offset - originFit.offset) * progress,
-      }
-    : targetFit;
-  let center = viewState.iso
+  lastFit = flight
+    ? fitAt(flight.fit, targetFit, modeProgress)
+    : motion
+      ? {
+          pixels:
+            originFit.pixels + (targetFit.pixels - originFit.pixels) * progress,
+          offset:
+            originFit.offset + (targetFit.offset - originFit.offset) * progress,
+        }
+      : targetFit;
+  const spreadForCenter = flight ? target : e;
+  const center = viewState.iso
     ? focusCenter
     : new V(
-        0.09 + 0.35 * e,
-        (viewState.mode === 2 ? 0.49 : 0.22) + 1.15 * e,
-        -0.06 + 0.37 * e,
+        0.09 + 0.35 * spreadForCenter,
+        (viewState.mode === 2 ? 0.49 : 0.22) + 1.15 * spreadForCenter,
+        -0.06 + 0.37 * spreadForCenter,
       );
+  if (flight) lastCenter.lerpVectors(flight.center, center, modeProgress);
+  else lastCenter.copy(center);
   modelSize = viewState.height / (lastFit.pixels * scale);
   cam(
     viewState.yaw,
     viewState.pitch,
-    center,
+    lastCenter,
     modelSize,
     viewState.width,
     viewState.height,
@@ -357,14 +427,15 @@ function render(t: number) {
   drawing.visible = !viewState.iso && viewState.pitch > 0 && e < 0.75;
   drawing.material.uniforms.gain.value =
     clamp(viewState.pitch * 5.5, 0, 1) * (1 - e);
-  animateSim();
+  animateSim(flight ? clamp((modeProgress - 0.55) / 0.45, 0, 1) : 1);
   renderFinish(shadow, amount, target, modelSize);
   gizmo();
   const moving =
     !dxCurrent() ||
     (dx.frame.rpm ?? 0) > 0 ||
     (dxRecording() && dx.rows.length > 1);
-  if (motion || (viewState.running && moving) || amount !== target) draw();
+  if (flight || motion || (viewState.running && moving) || amount !== target)
+    draw();
 }
 let prevView: string;
 function gizmo() {
@@ -548,6 +619,9 @@ function isolate(v: boolean) {
   viewState.iso = v;
   clearHover();
   if (v) {
+    flight = undefined;
+    modeFade = undefined;
+    amount = target;
     stop();
     move(0);
     pose(viewState.angle);
@@ -622,36 +696,64 @@ function syncUI() {
   stage.classList.toggle("advanced", viewState.mode !== 0 && !viewState.iso);
   syncCycle();
 }
-function spread(v: number, animated: boolean) {
-  from = amount;
+function setSpread(v: number) {
   target = v;
-  start = performance.now();
-  if (!animated || matchMedia("(prefers-reduced-motion: reduce)").matches)
-    amount = v;
+  if (!flight) amount = v;
   $("val").value = Math.round(v * 100) + "%";
   $("amount").value = String(Math.round(v * 100));
   draw();
 }
 function switchTo(m: number, keep = false) {
-  finishPanelMotion();
-  stop();
-  clearHover();
-  if (!keep) closePart();
-  viewState.mode = m;
-  viewState.monitorMode = m === 3;
-  reset();
-  spread(m === 1 ? 1 : 0, m !== 3);
-  visible();
-  syncUI();
-  light.userData.changed = true;
-  mark();
-  if (m === 3 && !reduceMotion) startMotion();
+  const animate = lastFit !== undefined && !reducedViews.matches;
+  const changesLayout = (viewState.mode === 3) !== (m === 3) || panelMoving();
+  const nextSpread = m === 1 ? 1 : 0;
+  const duration = amount !== nextSpread ? 720 : 520;
+  // A new selection starts at the last rendered camera, including a partially exploded assembly.
+  const origin =
+    animate && lastFit
+      ? {
+          orbit: orbit(),
+          autoOrbit: true,
+          fit: lastFit,
+          center: lastCenter.clone(),
+          spread: viewState.iso ? 0 : amount,
+          fade:
+            modeFade ??
+            housing(viewState.iso ? 0 : viewState.mode, viewState.opacity),
+          duration,
+          start: 0,
+        }
+      : undefined;
+  function selectMode() {
+    stop();
+    clearHover();
+    if (!keep) closePart();
+    viewState.mode = m;
+    viewState.monitorMode = m === 3;
+    flight = origin;
+    modeFade = origin?.fade;
+    if (origin) useOrbit(origin.orbit);
+    else reset();
+    setSpread(nextSpread);
+    visible();
+    syncUI();
+    light.userData.changed = true;
+    mark();
+    if (m === 3 && !reduceMotion) startMotion();
+  }
+  if (animate && changesLayout) changeLayout(selectMode, duration);
+  else selectMode();
+  if (origin) origin.start = performance.now();
 }
 all("[data-mode]").forEach(
   (b) => (b.onclick = () => switchTo(Number(b.dataset.mode))),
 );
-$("amount").oninput = (ev) =>
-  spread(+(ev.target as HTMLInputElement).value / 100, false);
+$("amount").oninput = (ev) => {
+  const v = +(ev.target as HTMLInputElement).value / 100;
+  if (flight) flight.spread = v;
+  amount = v;
+  setSpread(v);
+};
 function stop() {
   viewState.running = false;
   dxPlayLabel();
@@ -710,23 +812,12 @@ $("speed").onclick = () => {
   $("speed").textContent = String(viewState.speed).replace(".", ",") + "×";
 };
 function reset() {
-  scale = 1;
-  panX = panY = 0;
-  viewState.yaw =
-    viewState.mode === 3 && !viewState.iso
-      ? 0.437
-      : viewState.mode === 2 && !viewState.iso
-        ? 0.26
-        : baseYaw;
-  viewState.pitch =
-    viewState.mode === 3 && !viewState.iso
-      ? 0.237
-      : viewState.mode === 2 && !viewState.iso
-        ? 0.17
-        : basePitch;
+  manualOrbit();
+  useOrbit(defaultOrbit());
   draw();
 }
 function zoom(d: number) {
+  manualOrbit();
   scale = clamp(scale * d, 0.5, 4.5);
   draw();
 }
@@ -818,6 +909,7 @@ canvas.onpointermove = (e) => {
       return;
     }
     if (!drag) return;
+    manualOrbit();
     if (e.buttons === 2 || e.shiftKey) {
       panX += x - a;
       panY += y - b;
@@ -893,6 +985,7 @@ document.onkeydown = (e) => {
   }
   if (e.key === "Escape") return viewState.iso ? isolate(false) : closePart();
   if ((e.target as HTMLElement).tagName === "BUTTON") return;
+  if (e.key.startsWith("Arrow")) manualOrbit();
   switch (e.key) {
     case "ArrowRight":
       viewState.yaw += 0.12;

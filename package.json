@@ -5,7 +5,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && node build.cjs",
-    "test": "npm run build && node check.cjs && node check-signals.cjs && node check-panel.cjs",
+    "test": "npm run build && node check.cjs && node check-signals.cjs && node check-panel.cjs && node check-mode.cjs",
     "format": "prettier --write \"src/**/*.ts\" \"*.cjs\""
   },
   "devDependencies": {
